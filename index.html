@@ -269,12 +269,10 @@ window.openUnlock = function(pending){
   let h = '<div class="dhead"><b>🔓 解锁编辑</b><button class="x" onclick="closeDrawer()">✕</button></div>';
   h += '<p class="small gray" style="line-height:1.7">解锁后就能直接在这个网页里改状态、编辑、新建、删除，实时保存，不用进 Muse。只需要做一次下面这几步，拿到一个只管这个选题台仓库的钥匙（token）粘贴进来。</p>';
   h += '<ol class="steps">'
-    + '<li>点下面按钮打开 GitHub（登录你的 <b>companyguli</b> 账号），这是创建钥匙的页面。打不开就手动走：GitHub 头像 → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token。</li>'
-    + '<li><b>Token name</b> 随便填，比如 xuantitai；<b>Expiration</b> 选长一点（比如 90 天），过期后重新生成再粘贴一次就行。</li>'
-    + '<li><b>Repository access</b> 选 <b>Only select repositories</b>，只选 <b>xiaohongshu-xuantitai</b> 这一个仓库。</li>'
-    + '<li><b>Permissions → Repository permissions → Contents</b> 选 <b>Read and write</b>，其他都不用动。</li>'
-    + '<li>点 <b>Generate token</b>，复制生成的 token（只显示这一次），粘贴到下面框里。</li></ol>';
-  h += '<div class="actions"><a class="btn black" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">打开 GitHub 创建 token 页面 ↗</a></div>';
+    + '<li>点下面按钮打开 GitHub（登录你的 <b>companyguli</b> 账号）。名字、有效期（1 年）、Contents 读写权限都已经替你填好了，不用改。</li>'
+    + '<li>只剩一处要你选：<b>Repository access</b> 选 <b>Only select repositories</b>，在下拉里只选 <b>xiaohongshu-xuantitai</b> 这一个仓库（GitHub 不让链接预选仓库）。</li>'
+    + '<li>拉到最下面点 <b>Generate token</b>，复制生成的 token（只显示这一次），粘贴到下面框里，点「保存并解锁」就完事了。</li></ol>';
+  h += '<div class="actions"><a class="btn black" href="https://github.com/settings/personal-access-tokens/new?name=xuantitai-edit&description=Xiaohongshu+xuantitai+web+editing&target_name=companyguli&expires_in=365&contents=write" target="_blank" rel="noopener">打开已填好的 GitHub 创建页面 ↗</a></div>';
   h += '<div class="warn">⚠️ <b>不要把 token 发给任何人，包括 Muse。</b>它只存在你这台设备的浏览器里，不会上传到别处。换手机/电脑打开这个网页时，在新设备上重新粘贴一次即可；不用了点「锁定」就能清除。</div>';
   h += '<div class="form"><label>把 token 粘贴到这里</label>'
     + '<input type="password" id="tokeninput" placeholder="github_pat_…" autocomplete="off">'
