@@ -253,8 +253,8 @@ function requireUnlock(fn){
 /* ---------- 常量与通用 helpers ---------- */
 const CATS = [["文案语录bot","勇气·内核语录上限收藏最高"],["生活tips bot","幸福感配季节更强"],["美食必吃bot","必吃必喝季节收藏高"],["必做必玩bot","仪式感窗口爆发"],["女性成长bot","主体性上限高"],["情感治愈bot","共鸣转发评论强"],["学习职场bot","方法清单收藏稳"],["穿搭美妆bot","种草图片驱动"],["影视动漫bot","片单节点爆发"],["宠物萌宠bot","日常用品"],["游戏bot","攻略角色梗图"],["旅行bot","目的地必去必吃"],["朋友圈文案bot","节点前收藏强"],["年末总结bot","人生梳理年末爆发"]];
 const STATUS = [["idea","灵感","#7C5CFF"],["todo","待写","#FF2442"],["doing","制作中","#FF8A00"],["published","已发布","#00A870"],["reviewed","已复盘","#8A8A8F"]];
-const WINDOW = {day:"近1天",week:"近7天",month:"近30天",half:"近180天"};
-const HEADLINE = {week:1200,month:2000,half:10000};
+const WINDOW = {day:"近1天",week:"近7天",month:"近30天",half:"近180天",year:"近1年"};
+const HEADLINE = {week:1200,month:2000,half:10000,year:20000};
 const SOURCE = {category:["bot分类抓取","#7C5CFF"],hotspot:["全平台热点","#FF2442"],comment:["评论区切口","#2F7CF6"]};
 const COVER = {"tear-share":"撕纸Share",bubble:"气泡标题",collage:"拼贴变体"};
 const TEMPLATES = ["Share一些〈主题〉语录💧","Share一些〈季节幸福感〉tips","Share一些〈品类〉必吃大合集","〈场景〉必做榜","一些〈形容主题〉ideas（附教程）"];
@@ -793,7 +793,7 @@ window.convertInsight = function(id){
 };
 
 /* ---------- Tab 1 选题台 ---------- */
-const F = {cat:"",status:"",q:"",sort:"flow",win:"",src:"",group:true};
+const F = {cat:"",status:"",q:"",sort:"flow",win:"",src:"",group:true,date:"all",dateExact:""};
 const collapsedCats = {};
 let catBarCollapsed = false;
 try{ catBarCollapsed = localStorage.getItem("xuantitai_catbar_collapsed")==="1"; }catch(e){}
@@ -812,12 +812,12 @@ function catStats(){
     return {name,hint,n:ts.length,max:ts.reduce((m,t)=>Math.max(m,+t.refLikes||0),0)}; });
 }
 function playbook(){
-  return '<details class="card play"><summary><span class="red">✦</span><span class="semi">合集打法</span><span class="gray small">bot 分类 · 标题公式 · 排版 · 四档门槛</span><span class="chev">›</span></summary>'
+  return '<details class="card play"><summary><span class="red">✦</span><span class="semi">合集打法</span><span class="gray small">bot 分类 · 标题公式 · 排版 · 五档门槛</span><span class="chev">›</span></summary>'
   + '<h4>先分类，再挑流量好的（点一类直接新建）</h4><p>bot 是合集形式：一个主题收成一组条目。先按 bot 类型分类，再在每类里挑流量最好的，不要只抓文案语录。</p>'
   + '<div class="catgrid">'+CATS.map(c=>'<button class="catbtn" onclick="openEditor(null,{category:'+idArg(c[0])+'})">'+c[0]+"<span>"+c[1]+"</span></button>").join("")+"</div>"
   + '<h4>标题公式</h4>'+TEMPLATES.map(x=>"<p>"+esc(x)+"</p>").join("")+'<p class="gray">合集名词（语录/tips/list/合集/必X榜）+ emoji + 版本后缀（1.0/过冬版）</p>'
   + '<h4>排版（幸福快发芽式）</h4><p>4–6 图；封面白/浅底，顶部 2 行大标题压荧光/撕纸条，标题下关键词行，下半部卡通/IP 形象；内页重复标题块，编号短句 + 2–4 句展开，关键词荧光标亮，末页金句；正文 1 句钩子 + 鼓励 + 8–10 个标签；置顶评论放编号清单。</p>'
-  + '<h4>四档门槛</h4><p>近1天：别硬凑，流量还没跑出来；近7天：头部约 1.2k–2.6k 赞；近30天：2k–2.5万；近180天：1万–3.2万。季节榜在窗口内爆发，勇气语录上限和收藏率最高，必吃榜收藏意愿强。</p>'
+  + '<h4>五档门槛</h4><p>近1天：别硬凑，流量还没跑出来；近7天：头部约 1.2k–2.6k 赞；近30天：2k–2.5万；近180天：1万–3.2万；近1年：头部线约 2万赞，看长青合集。季节榜在窗口内爆发，勇气语录上限和收藏率最高，必吃榜收藏意愿强。</p>'
   + '<p class="gray">只借分类、结构、标题公式和排版参数；语录文案、条目顺序和封面原画都原创，不照搬。</p></details>';
 }
 function renderTopics(){
@@ -837,9 +837,12 @@ function renderTopics(){
   }).join("")+"</div></div>";
   h += '<div class="searchrow"><input id="q" placeholder="搜索标题、文案、标签、主题…" value="'+esc(F.q)+'" oninput="F.q=this.value;renderList()"><select onchange="F.sort=this.value;renderList()">'
     + [["flow","流量最高"],["updated","最近更新"],["planned","计划日期"],["priority","优先级"],["mylikes","我的点赞最高"]].map(o=>'<option value="'+o[0]+'"'+(F.sort===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></div>";
-  h += '<div class="frow"><span class="lab">时间窗口</span>'+[["","全部"],["day","近1天"],["week","近7天"],["month","近30天"],["half","近180天"]].map(w=>'<button class="chip'+(F.win===w[0]?" on":"")+'" onclick="setF(\'win\',\''+w[0]+'\')">'+w[1]+"</button>").join("")
-    + (F.win?'<span class="small gray">'+({day:"近1天别硬凑",week:"头部线约 1.2k 赞",month:"头部线约 2k 赞",half:"头部线约 1万 赞"}[F.win]||"")+"</span>":"")
+  h += '<div class="frow"><span class="lab">时间窗口</span>'+[["","全部"],["day","近1天"],["week","近7天"],["month","近30天"],["half","近180天"],["year","近1年"]].map(w=>'<button class="chip'+(F.win===w[0]?" on":"")+'" onclick="setF(\'win\',\''+w[0]+'\')">'+w[1]+"</button>").join("")
+    + (F.win?'<span class="small gray">'+({day:"近1天别硬凑",week:"头部线约 1.2k 赞",month:"头部线约 2k 赞",half:"头部线约 1万 赞",year:"头部线约 2万 赞"}[F.win]||"")+"</span>":"")
     + '<label class="toggle"><input type="checkbox" '+(F.group?"checked":"")+' onchange="F.group=this.checked;renderList()"> 按分类分组</label></div>';
+  h += '<div class="frow"><span class="lab">日期筛选</span>'+[["all","全部日期"],["today","今天"],["7","近7天"],["30","近30天"],["180","近180天"],["365","近1年"]].map(o=>'<button class="chip'+(F.date===o[0]&&!F.dateExact?" on":"")+'" onclick="F.date=\''+o[0]+'\';F.dateExact=\'\';renderTopics()">'+o[1]+"</button>").join("")
+    + '<input type="date" value="'+esc(F.dateExact)+'" onchange="F.dateExact=this.value;renderTopics()" title="指定入库日期">'
+    + (F.dateExact?'<span class="small gray">只看 '+esc(F.dateExact)+' 入库</span>':"")+"</div>";
   h += '<div class="frow"><span class="lab">来源</span><button class="chip'+(F.src===""?" on":"")+'" onclick="setF(\'src\',\'\')">全部来源</button>'
     + Object.entries(SOURCE).map(([k,v])=>'<button class="chip'+(F.src===k?" on":"")+'" onclick="setF(\'src\',\''+k+'\')">'+v[0]+"<small>"+TOPICS.filter(t=>(t.sourceType||"category")===k).length+"</small></button>").join("")+"</div>";
   h += '<div id="topiclist"></div>';
@@ -848,6 +851,13 @@ function renderTopics(){
 window.setF = (k,v)=>{ F[k]=v; renderTopics(); };
 function filteredTopics(){
   let ts = TOPICS.filter(t=>(!F.cat||t.category===F.cat)&&(!F.status||t.status===F.status)&&(!F.win||t.windowTag===F.win)&&(!F.src||(t.sourceType||"category")===F.src));
+  if(F.dateExact){ ts=ts.filter(t=>itemDate(t)===F.dateExact); }
+  else if(F.date&&F.date!=="all"){
+    const today=new Date().toISOString().slice(0,10);
+    ts=ts.filter(t=>{ const d=itemDate(t); if(!d) return false;
+      if(F.date==="today") return d===today;
+      return (new Date(today)-new Date(d))/864e5 <= +F.date; });
+  }
   if(F.q){ const q=F.q.toLowerCase(); ts=ts.filter(t=>[t.title,t.originalTitle,t.bodyCopy,t.tags,t.themeSummary,t.category,t.sourceAccount].join(" ").toLowerCase().includes(q)); }
   const pri={high:0,normal:1,low:2};
   ts.sort((a,b)=> F.sort==="flow"?flowScore(b)-flowScore(a)
@@ -861,7 +871,7 @@ window.renderList = function(){
   const el=document.getElementById("topiclist"); if(!el) return;
   const ts=filteredTopics();
   if(!TOPICS.length){ el.innerHTML='<div class="empty"><div class="ic">✦</div><h3 class="serif">还没有选题</h3><p>每天早上按 bot 分类抓流量好的合集自动写入，10 点再补热点选题和评论切口。也可以解锁后自己新建。</p><div class="chips" style="justify-content:center">'+CATS.slice(0,8).map(c=>'<button class="chip" onclick="openEditor(null,{category:'+idArg(c[0])+'})">'+c[0]+"</button>").join("")+'</div><div class="actions" style="justify-content:center"><button class="btn redb" onclick="openEditor(null)">＋ 新建合集选题</button></div></div>'; return; }
-  if(!ts.length){ el.innerHTML='<div class="empty"><h3 class="serif">这个筛选下还没有选题</h3><p>换个分类、状态、窗口或来源再看。</p><button class="btn redb" onclick="F.cat=\'\';F.status=\'\';F.win=\'\';F.src=\'\';F.q=\'\';renderTopics()">清除筛选，看全部</button></div>'; return; }
+  if(!ts.length){ el.innerHTML='<div class="empty"><h3 class="serif">这个筛选下还没有选题</h3><p>换个分类、状态、窗口或来源再看。</p><button class="btn redb" onclick="F.cat=\'\';F.status=\'\';F.win=\'\';F.src=\'\';F.q=\'\';F.date=\'all\';F.dateExact=\'\';renderTopics()">清除筛选，看全部</button></div>'; return; }
   if(!F.group){ el.innerHTML=batchBar("topics")+ts.map(t=>topicCard(t,"topics")).join(""); return; }
   const groups={}; ts.forEach(t=>{ (groups[t.category||"未分类"]=groups[t.category||"未分类"]||[]).push(t); });
   const order=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(t=>+t.refLikes||0))-Math.max(...groups[a].map(t=>+t.refLikes||0)));
@@ -974,7 +984,9 @@ function reportTopics(){
     if(R.date!=="all"){ const d=new Date(t.createdAt||0), diff=(now-d)/864e5;
       if(R.date==="today"&&dateOf(t.createdAt)!==now.toISOString().slice(0,10)) return false;
       if(R.date==="7"&&diff>7) return false;
-      if(R.date==="30"&&diff>30) return false; }
+      if(R.date==="30"&&diff>30) return false;
+      if(R.date==="180"&&diff>180) return false;
+      if(R.date==="365"&&diff>365) return false; }
     return true;
   }).sort((a,b)=>flowScore(b)-flowScore(a));
 }
@@ -983,8 +995,8 @@ function renderReport(){
   const list=reportTopics();
   let h='<div class="card"><div class="pagehead"><h2 class="serif">bot 选题报告</h2><button class="btn redb" onclick="exportReport()">导出 HTML</button></div>';
   h+='<p class="sub">选题 '+list.length+" 条 · 热点 "+HOTSPOTS.length+" 条 · 评论洞察 "+INSIGHTS.length+" 条 · 更新于 "+fmtUpdated(DATA.updatedAt)+"</p>";
-  h+='<div class="frow" style="margin-top:12px"><span class="lab">入库日期</span>'+[["all","全部"],["today","今天"],["7","近7天"],["30","近30天"]].map(o=>'<button class="chip'+(R.date===o[0]?" on":"")+'" onclick="R.date=\''+o[0]+'\';renderReport()">'+o[1]+"</button>").join("")+"</div>";
-  h+='<div class="frow"><span class="lab">时间窗口</span>'+[["","全部"],["day","近1天"],["week","近7天"],["month","近30天"],["half","近180天"]].map(o=>'<button class="chip'+(R.win===o[0]?" on":"")+'" onclick="R.win=\''+o[0]+'\';renderReport()">'+o[1]+"</button>").join("")+"</div>";
+  h+='<div class="frow" style="margin-top:12px"><span class="lab">入库日期</span>'+[["all","全部"],["today","今天"],["7","近7天"],["30","近30天"],["180","近180天"],["365","近1年"]].map(o=>'<button class="chip'+(R.date===o[0]?" on":"")+'" onclick="R.date=\''+o[0]+'\';renderReport()">'+o[1]+"</button>").join("")+"</div>";
+  h+='<div class="frow"><span class="lab">时间窗口</span>'+[["","全部"],["day","近1天"],["week","近7天"],["month","近30天"],["half","近180天"],["year","近1年"]].map(o=>'<button class="chip'+(R.win===o[0]?" on":"")+'" onclick="R.win=\''+o[0]+'\';renderReport()">'+o[1]+"</button>").join("")+"</div>";
   h+='<div class="frow"><span class="lab">bot 分类</span><button class="chip'+(R.cat===""?" on":"")+'" onclick="R.cat=\'\';renderReport()">全部</button>'
     +CATS.map(c=>'<button class="chip'+(R.cat===c[0]?" redon":"")+'" onclick="R.cat='+idArg(c[0])+';renderReport()">'+c[0]+"</button>").join("")+"</div></div>";
   h+=batchBar("report");
