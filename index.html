@@ -86,6 +86,7 @@ select{border:1px solid var(--border);background:var(--card);color:var(--text);b
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 0}
 .tag{font-size:11px;background:transparent;border:1px solid var(--border);color:var(--gray);border-radius:999px;padding:2px 8px}
 .meta2{font-size:12px;color:var(--gray);line-height:1.7;margin-top:8px}
+.moreinfo{margin-top:10px}.moreinfo summary{cursor:pointer;color:var(--gray);font-size:12px;list-style:none}.moreinfo summary::-webkit-details-marker{display:none}.moreinfo summary::after{content:" ▾"}.moreinfo[open ] summary::after{content:" ▴"}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);align-items:center}
 .btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.black{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
@@ -402,13 +403,15 @@ function topicCard(t,page){
   if(t.whyNow) h += '<p class="theme">⚡ 为什么现在发：'+esc(t.whyNow)+"</p>";
   if(t.angle) h += '<p class="theme">切入：'+esc(t.angle)+"</p>";
   h += "</div></div>";
-  if(t.bodyCopy) h += '<div class="bodybox">'+esc(t.bodyCopy)+"</div>";
-  if(imgs.length>1){ h += '<div class="imgs">'+imgs.slice(1,8).map(u=>'<img src="'+esc(u)+'" loading="lazy" onerror="this.style.display=\'none\'">').join("")+(imgs.length>8?'<div class="more">+'+(imgs.length-8)+" 图</div>":"")+"</div>"; }
-  if(t.tags) h += '<div class="tags">'+String(t.tags).split(/\s+/).filter(Boolean).map(x=>'<span class="tag">'+esc(x)+"</span>").join("")+"</div>";
+  let more="";
+  if(t.bodyCopy) more += '<div class="bodybox">'+esc(t.bodyCopy)+"</div>";
+  if(imgs.length>1){ more += '<div class="imgs">'+imgs.slice(1,8).map(u=>'<img src="'+esc(u)+'" loading="lazy" onerror="this.style.display=\'none\'">').join("")+(imgs.length>8?'<div class="more">+'+(imgs.length-8)+" 图</div>":"")+"</div>"; }
+  if(t.tags) more += '<div class="tags">'+String(t.tags).split(/\s+/).filter(Boolean).map(x=>'<span class="tag">'+esc(x)+"</span>").join("")+"</div>";
   const meta2 = [COVER[t.coverType]||t.coverType, t.imageCount?("图数 "+t.imageCount+"（建议4–6）"):"", entries.length?("条目 "+entries.length):"", "排版清单 "+chkDone+"/10"].filter(Boolean).join(" · ");
-  h += '<p class="meta2">'+esc(meta2)+"</p>";
-  if(t.likes||t.collects||t.comments||t.followersGained) h += '<p class="meta2">我的数据：赞 '+num(t.likes)+" · 藏 "+num(t.collects)+" · 评 "+num(t.comments)+" · 新增关注 "+num(t.followersGained)+"</p>";
-  if(t.reviewNote) h += '<p class="meta2">复盘：'+esc(t.reviewNote)+"</p>";
+  more += '<p class="meta2">'+esc(meta2)+"</p>";
+  if(t.likes||t.collects||t.comments||t.followersGained) more += '<p class="meta2">我的数据：赞 '+num(t.likes)+" · 藏 "+num(t.collects)+" · 评 "+num(t.comments)+" · 新增关注 "+num(t.followersGained)+"</p>";
+  if(t.reviewNote) more += '<p class="meta2">复盘：'+esc(t.reviewNote)+"</p>";
+  if(more) h += '<details class="moreinfo"><summary>文案 · 图片 · 标签</summary>'+more+"</details>";
   h += '<div class="actions"><button class="btn black" onclick="openDetail('+idArg(t.id)+')">完整详情</button>';
   if(t.status==="published") h += '<button class="btn" style="background:#00A870;color:#fff;border-color:#00A870" onclick="openEditor('+idArg(t.id)+')">填数据复盘</button>';
   else if(next) h += '<button class="btn" style="background:'+next[2]+';color:#fff;border-color:'+next[2]+'" onclick="setStatus('+idArg(t.id)+','+idArg(next[0])+')">推进到'+next[1]+"</button>";
@@ -797,7 +800,7 @@ window.convertInsight = function(id){
 const F = {cat:"",status:"",q:"",sort:"flow",win:"",src:"",group:true,date:"all",dateExact:""};
 const collapsedCats = {};
 let catBarCollapsed = false;
-try{ catBarCollapsed = localStorage.getItem("xuantitai_catbar_collapsed")==="1"; }catch(e){}
+try{ const v=localStorage.getItem("xuantitai_catbar_collapsed"); catBarCollapsed = v===null ? true : v==="1"; }catch(e){ catBarCollapsed=true; }
 window.toggleCatBar = function(){
   catBarCollapsed=!catBarCollapsed;
   try{ localStorage.setItem("xuantitai_catbar_collapsed", catBarCollapsed?"1":"0"); }catch(e){}
@@ -832,12 +835,11 @@ function renderTopics(){
     h += stats.map(s=>'<button class="chip'+(F.cat===s.name?" redon":"")+(s.n===0?" dim":"")+'" onclick="setF(\'cat\','+idArg(s.name)+')">'+s.name+"<small>"+s.n+" 条"+(s.n?" · 最高 "+num(s.max)+" 赞":"")+"</small></button>").join("");
     h += "</div>";
   }
-  h += '</div>';
-  h += '<div class="panel"><div class="pipe">'+STATUS.map(s=>{
+  h += '<div class="pipe">'+STATUS.map(s=>{
     const n=TOPICS.filter(t=>t.status===s[0]).length;
     return '<button class="'+(F.status===s[0]?"on":"")+'" onclick="setF(\'status\',\''+(F.status===s[0]?"":s[0])+'\')"><div class="n serif"'+(F.status===s[0]?' style="color:'+s[2]+'"':"")+">"+n+'</div><div class="nm"><span class="dot" style="background:'+s[2]+'"></span>'+s[1]+'</div><div class="bar" style="background:'+s[2]+'"></div></button>';
-  }).join("")+"</div></div>";
-  h += '<div class="panel"><div class="searchrow"><input id="q" placeholder="搜索标题、文案、标签、主题…" value="'+esc(F.q)+'" oninput="F.q=this.value;renderList()"><select onchange="F.sort=this.value;renderList()">'
+  }).join("")+"</div>";
+  h += '<div class="searchrow"><input id="q" placeholder="搜索标题、文案、标签、主题…" value="'+esc(F.q)+'" oninput="F.q=this.value;renderList()"><select onchange="F.sort=this.value;renderList()">'
     + [["flow","流量最高"],["updated","最近更新"],["planned","计划日期"],["priority","优先级"],["mylikes","我的点赞最高"]].map(o=>'<option value="'+o[0]+'"'+(F.sort===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></div>";
   h += '<div class="frow"><span class="lab">时间窗口</span>'+[["","全部"],["day","近1天"],["week","近7天"],["month","近30天"],["half","近180天"],["year","近1年"]].map(w=>'<button class="chip'+(F.win===w[0]?" on":"")+'" onclick="setF(\'win\',\''+w[0]+'\')">'+w[1]+"</button>").join("")
     + (F.win?'<span class="small gray">'+({day:"近1天别硬凑",week:"头部线约 1.2k 赞",month:"头部线约 2k 赞",half:"头部线约 1万 赞",year:"头部线约 2万 赞"}[F.win]||"")+"</span>":"")
