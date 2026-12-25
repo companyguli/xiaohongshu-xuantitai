@@ -348,18 +348,10 @@
    "updatedAt": "2026-12-25T20:37:15+08:00"
   }
  ],
- "searchDocs": [
-  {
-   "id": "smy2ykfant2hzu",
-   "keyword": "勇气语录",
-   "file": "reports/search-smy2ykfant2hzu.html",
-   "date": "2026-12-25",
-   "count": 32,
-   "createdAt": "2026-12-25T20:37:15+08:00"
-  }
- ],
+ "searchDocs": [],
  "deletedIds": [
-  "smy2ykovs5grlb"
+  "smy2ykovs5grlb",
+  "smy2ykfant2hzu"
  ],
- "updatedAt": "2026-12-25T20:43:45+08:00"
+ "updatedAt": "2026-12-25T12:44:24.538Z"
 }
