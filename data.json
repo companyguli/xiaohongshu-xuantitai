@@ -32,7 +32,7 @@
   {
    "id": 11,
    "category": "穿搭美妆bot",
-   "status": "todo",
+   "status": "doing",
    "sourceType": "category",
    "windowTag": "half",
    "priority": "normal",
@@ -57,7 +57,7 @@
    "sourceTier": "B",
    "verified": true,
    "notes": "07-22；8778赞/1.1万收藏/83评论，已核实；分类偏弱；图片链接未抓到",
-   "updatedAt": "2026-12-25T10:46:31.182Z"
+   "updatedAt": "2026-12-25T10:46:34.356Z"
   },
   {
    "id": 10,
@@ -326,5 +326,5 @@
  "hotspots": [],
  "insights": [],
  "deletedIds": [],
- "updatedAt": "2026-12-25T10:46:31.182Z"
+ "updatedAt": "2026-12-25T10:46:34.356Z"
 }
