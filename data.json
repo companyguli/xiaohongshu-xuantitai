@@ -337,8 +337,17 @@
  "hotspots": [],
  "insights": [],
  "reports": [],
- "searchRequests": [],
+ "searchRequests": [
+  {
+   "id": "smy2ykfant2hzu",
+   "keyword": "勇气语录",
+   "status": "pending",
+   "progress": 0,
+   "stage": "排队中，等 lucky 开始抓取",
+   "createdAt": "2026-12-25T12:20:04.422Z"
+  }
+ ],
  "searchDocs": [],
  "deletedIds": [],
- "updatedAt": "2026-12-25T20:12:26+08:00"
+ "updatedAt": "2026-12-25T12:20:04.422Z"
 }
