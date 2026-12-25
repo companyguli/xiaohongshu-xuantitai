@@ -56,6 +56,11 @@ select{border:1px solid var(--border);background:var(--card);color:var(--text);b
 .grouphead .foldbtn{margin-left:0;color:var(--gray);font-size:15px;padding:2px 4px}
 .foldbar{display:flex;gap:8px;align-items:center;margin:16px 0 2px}
 .foldbar span{color:var(--gray);font-size:12px;margin-right:auto}
+.batchbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:14px}
+.batchbar .cnt{font-size:13px;font-weight:600;margin-right:auto}
+.batchbar input[type=date]{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:7px 10px;font-size:13px}
+.batchcheck{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--red);font-weight:600;margin-bottom:10px;cursor:pointer}
+.batchcheck input{width:18px;height:18px;accent-color:var(--red)}
 .tcard{display:flex;gap:12px}
 .cover{width:84px;height:112px;border-radius:12px;object-fit:cover;flex:none;background:var(--muted)}
 .coverph{width:84px;height:112px;border-radius:12px;flex:none;background:var(--muted);color:var(--gray);display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:6px}
@@ -376,7 +381,7 @@ function flowRow(t){
 function checklistArr(t){
   try{ const v = typeof t.checklist==="string"?JSON.parse(t.checklist||"[]"):t.checklist; return Array.isArray(v)?v:[]; }catch(e){ return []; }
 }
-function topicCard(t){
+function topicCard(t,page){
   const imgs = (t.imageUrls||[]).filter(Boolean);
   const cover = imgs.length ? '<img class="cover" src="'+esc(imgs[0])+'" onerror="this.outerHTML=\'<div class=coverph>图片失效</div>\'">'
                              : '<div class="coverph">图片未抓到</div>';
@@ -384,7 +389,7 @@ function topicCard(t){
   const chk = checklistArr(t), chkDone = chk.filter(i=>i&&i.done).length;
   const entries = String(t.entries||"").split(/[、\n]/).filter(Boolean);
   const next = STATUS[STATUS.findIndex(s=>s[0]===t.status)+1];
-  let h = '<article class="card"><div class="tcard">'+cover+'<div class="tmain">';
+  let h = '<article class="card">'+batchCheck(page||"topics","topics",t)+'<div class="tcard">'+cover+'<div class="tmain">';
   h += '<div class="badges">'+badges(t)+"</div>";
   h += '<div class="ttl serif">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(t.title)+'</a> ↗':esc(t.title))+"</div>";
   if(t.originalTitle && t.originalTitle!==t.title) h += '<p class="orig">原标题：'+esc(t.originalTitle)+"</p>";
@@ -458,6 +463,79 @@ window.deleteTopic = function(id){
     if(ok) closeDrawer();
   });
 };
+
+/* ---------- 批量删除（每页：全选 / 按日期筛选选中 / 删除所选） ---------- */
+const batch = {page:null, sel:new Set(), date:""};
+const batchKey = (type,id)=>type+":"+String(id);
+const itemDate = item => String(item.date||item.createdAt||item.updatedAt||"").slice(0,10);
+function batchItems(page){
+  if(page==="topics") return filteredTopics().map(item=>({type:"topics",item}));
+  if(page==="hottopics") return TOPICS.filter(t=>t.sourceType==="hotspot"&&(!hotCat||t.category===hotCat)).map(item=>({type:"topics",item}));
+  if(page==="hotspots") return HOTSPOTS.map(item=>({type:"hotspots",item}));
+  if(page==="insights") return INSIGHTS.map(item=>({type:"insights",item}));
+  if(page==="report") return [...reportTopics().map(item=>({type:"topics",item})),...HOTSPOTS.map(item=>({type:"hotspots",item})),...INSIGHTS.map(item=>({type:"insights",item}))];
+  return [];
+}
+function rerenderPage(page){
+  ({topics:renderTopics,hotspots:renderHotspots,hottopics:renderHotTopics,insights:renderInsights,report:renderReport}[page]||renderAll)();
+}
+window.startBatch = function(page){
+  requireUnlock(()=>{ batch.page=page; batch.sel=new Set(); batch.date=""; rerenderPage(page); });
+};
+window.cancelBatch = function(page){ batch.page=null; batch.sel=new Set(); rerenderPage(page); };
+window.toggleBatchItem = function(type,id,checked){
+  const k=batchKey(type,id);
+  if(checked) batch.sel.add(k); else batch.sel.delete(k);
+  rerenderPage(batch.page);
+};
+window.selectAllBatch = function(page){
+  batchItems(page).forEach(({type,item})=>batch.sel.add(batchKey(type,item.id)));
+  rerenderPage(page);
+};
+window.clearBatchSel = function(page){ batch.sel=new Set(); rerenderPage(page); };
+window.selectByDateBatch = function(page){
+  if(!batch.date){ toast("先选一个日期"); return; }
+  let n=0;
+  batchItems(page).forEach(({type,item})=>{
+    const d=itemDate(item);
+    if(d && d<=batch.date){ batch.sel.add(batchKey(type,item.id)); n++; }
+  });
+  rerenderPage(page);
+  toast(n?("已选中 "+batch.date+" 及以前的 "+n+" 条"):"这个日期及以前没有带日期的条目");
+};
+window.deleteBatch = function(page){
+  const keys=[...batch.sel];
+  if(!keys.length){ toast("先勾选要删除的条目，或点全选"); return; }
+  if(!confirm("确定删除选中的 "+keys.length+" 条吗？\n删除后每日同步也不会把它们加回来。")) return;
+  requireUnlock(async ()=>{
+    const ok = await saveData(draft=>{
+      keys.forEach(k=>{
+        const i=k.indexOf(":"), type=k.slice(0,i), id=k.slice(i+1);
+        draft[type]=draft[type].filter(x=>String(x.id)!==id);
+        tombstone(draft, isNaN(+id)?id:+id);
+      });
+    }, "已删除 "+keys.length+" 条");
+    if(ok){ batch.page=null; batch.sel=new Set(); rerenderPage(page); }
+  });
+};
+function batchBar(page){
+  const items=batchItems(page);
+  if(batch.page!==page){
+    return '<div class="foldbar"><span></span><button class="chip" style="color:var(--red)" onclick="startBatch(\''+page+'\')">🗑 批量删除</button></div>';
+  }
+  return '<div class="batchbar"><span class="cnt">已选 '+batch.sel.size+' / 共 '+items.length+' 条</span>'
+    + '<button class="chip" onclick="selectAllBatch(\''+page+'\')">全选</button>'
+    + '<button class="chip" onclick="clearBatchSel(\''+page+'\')">取消全选</button>'
+    + '<input type="date" value="'+esc(batch.date)+'" onchange="batch.date=this.value">'
+    + '<button class="chip" onclick="selectByDateBatch(\''+page+'\')">按日期选中（该日及以前）</button>'
+    + '<button class="btn redb" onclick="deleteBatch(\''+page+'\')">删除所选（'+batch.sel.size+'）</button>'
+    + '<button class="chip" onclick="cancelBatch(\''+page+'\')">取消</button></div>';
+}
+function batchCheck(page,type,item){
+  if(batch.page!==page) return "";
+  const k=batchKey(type,item.id);
+  return '<label class="batchcheck"><input type="checkbox" '+(batch.sel.has(k)?"checked":"")+' onchange="toggleBatchItem(\''+type+'\','+idArg(item.id)+',this.checked)"> 选中删除'+(itemDate(item)?" · "+itemDate(item):"")+'</label>';
+}
 
 /* ---------- 选题编辑器（新建/编辑，保存实时写回 data.json） ---------- */
 let editingId = null;
@@ -784,14 +862,14 @@ window.renderList = function(){
   const ts=filteredTopics();
   if(!TOPICS.length){ el.innerHTML='<div class="empty"><div class="ic">✦</div><h3 class="serif">还没有选题</h3><p>每天早上按 bot 分类抓流量好的合集自动写入，10 点再补热点选题和评论切口。也可以解锁后自己新建。</p><div class="chips" style="justify-content:center">'+CATS.slice(0,8).map(c=>'<button class="chip" onclick="openEditor(null,{category:'+idArg(c[0])+'})">'+c[0]+"</button>").join("")+'</div><div class="actions" style="justify-content:center"><button class="btn redb" onclick="openEditor(null)">＋ 新建合集选题</button></div></div>'; return; }
   if(!ts.length){ el.innerHTML='<div class="empty"><h3 class="serif">这个筛选下还没有选题</h3><p>换个分类、状态、窗口或来源再看。</p><button class="btn redb" onclick="F.cat=\'\';F.status=\'\';F.win=\'\';F.src=\'\';F.q=\'\';renderTopics()">清除筛选，看全部</button></div>'; return; }
-  if(!F.group){ el.innerHTML=ts.map(topicCard).join(""); return; }
+  if(!F.group){ el.innerHTML=batchBar("topics")+ts.map(t=>topicCard(t,"topics")).join(""); return; }
   const groups={}; ts.forEach(t=>{ (groups[t.category||"未分类"]=groups[t.category||"未分类"]||[]).push(t); });
   const order=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(t=>+t.refLikes||0))-Math.max(...groups[a].map(t=>+t.refLikes||0)));
   const foldbar = '<div class="foldbar"><span>共 '+order.length+' 个 bot 分类 · '+ts.length+' 条</span>'
     + '<button class="chip" onclick="setAllCatsCollapsed(true)">一键全部折叠</button>'
     + '<button class="chip" onclick="setAllCatsCollapsed(false)">一键全部展开</button></div>';
-  el.innerHTML=foldbar+order.map(c=>{ const g=groups[c], hint=(CATS.find(x=>x[0]===c)||[])[1]||"", folded=!!collapsedCats[c];
-    return '<div class="grouphead"><button class="foldbtn" onclick="toggleCat('+idArg(c)+')" aria-label="'+(folded?"展开":"折叠")+'">'+(folded?"▸":"▾")+'</button><b class="serif" onclick="toggleCat('+idArg(c)+')" style="cursor:pointer">'+esc(c)+'</b><span>'+g.length+" 条 · 最高 "+num(Math.max(...g.map(t=>+t.refLikes||0)))+" 赞"+(hint?" · "+hint:"")+'</span><button onclick="toggleCat('+idArg(c)+')">'+(folded?"展开":"折叠")+'</button><button style="margin-left:0" onclick="setF(\'cat\','+idArg(c)+')">只看这类</button></div>'+(folded?"":g.map(topicCard).join(""));
+  el.innerHTML=batchBar("topics")+foldbar+order.map(c=>{ const g=groups[c], hint=(CATS.find(x=>x[0]===c)||[])[1]||"", folded=!!collapsedCats[c];
+    return '<div class="grouphead"><button class="foldbtn" onclick="toggleCat('+idArg(c)+')" aria-label="'+(folded?"展开":"折叠")+'">'+(folded?"▸":"▾")+'</button><b class="serif" onclick="toggleCat('+idArg(c)+')" style="cursor:pointer">'+esc(c)+'</b><span>'+g.length+" 条 · 最高 "+num(Math.max(...g.map(t=>+t.refLikes||0)))+" 赞"+(hint?" · "+hint:"")+'</span><button onclick="toggleCat('+idArg(c)+')">'+(folded?"展开":"折叠")+'</button><button style="margin-left:0" onclick="setF(\'cat\','+idArg(c)+')">只看这类</button></div>'+(folded?"":g.map(t=>topicCard(t,"topics")).join(""));
   }).join("");
 };
 
@@ -806,11 +884,12 @@ function renderHotspots(){
   let h='<div class="pagehead"><h2 class="serif"><span class="red">🔥</span> 全平台热点</h2><button class="btn" onclick="openSimpleEditor(\'hotspot\',null)">手动补一条</button></div>';
   h+='<p class="sub">每天 10 点自动抓取写入 · '+esc(hotDate)+" 共 "+list.length+" 条 · "+fit+" 条适合做 bot</p>";
   h+='<div class="frow" style="margin:12px 0">'+dates.map(d=>'<button class="chip'+(d===hotDate?" on":"")+'" onclick="hotDate='+idArg(d)+';renderHotspots()">'+d+"</button>").join("")+'<input type="date" value="'+esc(hotDate)+'" onchange="hotDate=this.value;renderHotspots()"></div>';
+  h+=batchBar("hotspots");
   if(!list.length){ h+='<div class="empty"><div class="ic">🔥</div><h3 class="serif">'+esc(hotDate)+' 还没有热点</h3><p>每天 10 点自动抓全平台热点写入，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'hotspot\',null)">手动补一条热点</button></div>'; }
   h+=list.map(hs=>{
     const url=hs.noteUrl||hs.referenceUrl||hs.url||"";
     const dur={day:"预计当天热度",week:"预计约一周",season:"季节性"}[hs.duration]||hs.duration||"";
-    let c='<article class="card"><div class="tcard"><div class="rank'+(+hs.rank<=3?" top":"")+'">'+esc(hs.rank||"·")+'</div><div class="tmain">';
+    let c='<article class="card">'+batchCheck("hotspots","hotspots",hs)+'<div class="tcard"><div class="rank'+(+hs.rank<=3?" top":"")+'">'+esc(hs.rank||"·")+'</div><div class="tmain">';
     c+='<p class="src">热榜第 '+esc(hs.rank||"—")+' 名'+(hs.heatLabel?' · <span class="red semi">'+esc(hs.heatLabel)+"</span>":"")+(dur?" · "+esc(dur):"")+(hs.suitable==="suitable"?' · <span class="verified semi">适合做 bot 合集</span>':hs.suitable==="unsuitable"?" · 不适合做 bot":"")+"</p>";
     c+='<div class="ttl serif">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(hs.keyword||hs.title||"热点")+"</a> ↗":esc(hs.keyword||hs.title||"热点"))+"</div>";
     if(hs.whyHot) c+='<p class="theme">为什么火：'+esc(hs.whyHot)+"</p>";
@@ -840,7 +919,8 @@ function renderHotTopics(){
   if(cats.length) h+='<div class="frow" style="margin:12px 0"><button class="chip'+(hotCat===""?" on":"")+'" onclick="hotCat=\'\';renderHotTopics()">全部分类</button>'+cats.map(c=>'<button class="chip'+(hotCat===c?" redon":"")+'" onclick="hotCat='+idArg(c)+';renderHotTopics()">'+esc(c)+"</button>").join("")+"</div>";
   const list=hot.filter(t=>!hotCat||t.category===hotCat).sort((a,b)=>flowScore(b)-flowScore(a));
   if(!list.length) h+='<div class="empty"><div class="ic">⚡</div><h3 class="serif">还没有热点选题</h3><p>先去看今日热点，适合做 bot 的热点会在这里变成合集选题。</p><button class="btn redb" onclick="goTab(\'hotspots\')">先去看今日热点</button></div>';
-  h+=list.map(topicCard).join("");
+  h+=batchBar("hottopics");
+  h+=list.map(t=>topicCard(t,"hottopics")).join("");
   el.innerHTML=h;
 }
 
@@ -858,6 +938,7 @@ function renderInsights(){
   if(summary.length) h+='<div class="card"><b>评论区都在说什么</b>'+summary.map(s=>'<p class="theme">'+esc(s)+"</p>").join("")+"</div>";
   h+='<div class="frow"><button class="chip'+(insCat===""?" on":"")+'" onclick="insCat=\'\';renderInsights()">全部</button>'
     +INSIGHT_CATS.map(c=>'<button class="chip'+(insCat===c[0]?" on":"")+'" onclick="insCat='+idArg(c[0])+';renderInsights()">'+c[0]+"<small>"+day.filter(i=>i.category===c[0]).length+"</small></button>").join("")+"</div>";
+  h+=batchBar("insights");
   if(!day.length){ h+='<div class="empty"><div class="ic">💬</div><h3 class="serif">'+esc(insDate)+' 还没有评论洞察</h3><p>每天 10 点自动抓热门笔记评论区写入，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'insight\',null)">手动补一条洞察</button></div>'; }
   INSIGHT_CATS.forEach(([name,hint])=>{
     if(insCat&&insCat!==name) return;
@@ -866,7 +947,7 @@ function renderInsights(){
     h+=g.map(i=>{
       const url=i.noteUrl||i.referenceUrl||i.url||"";
       const entries=String(i.angleEntries||"").split(/[、\n]/).filter(Boolean);
-      let c='<article class="card"><div class="quote">“'+esc(i.commentContent||"")+'”<p class="src" style="margin-top:8px">'+esc(i.commentAuthor||i.author||"")+(i.commentLikes?' · <span class="red semi">♥ '+num(i.commentLikes)+"</span>":"")+"</p></div>";
+      let c='<article class="card">'+batchCheck("insights","insights",i)+'<div class="quote">“'+esc(i.commentContent||"")+'”<p class="src" style="margin-top:8px">'+esc(i.commentAuthor||i.author||"")+(i.commentLikes?' · <span class="red semi">♥ '+num(i.commentLikes)+"</span>":"")+"</p></div>";
       if(i.noteTitle) c+='<p class="orig" style="margin-top:10px">所在笔记：'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="color:var(--text)">'+esc(i.noteTitle)+"</a> ↗":esc(i.noteTitle))+"</p>";
       c+='<div class="flow"><span class="lk">♥ '+num(i.noteLikes??i.refLikes)+'</span><span class="cl">★ '+num(i.noteCollects??i.refCollects)+'</span><span class="cm">💬 '+num(i.noteComments??i.refComments)+"</span></div>";
       c+='<div class="anglebox"><p class="small semi" style="color:#2F7CF6">选题切口'+(i.botCategory?" · "+esc(i.botCategory):"")+'</p><div class="ttl serif" style="margin:6px 0">'+esc(i.angleTitle||"")+"</div>";
@@ -906,17 +987,18 @@ function renderReport(){
   h+='<div class="frow"><span class="lab">时间窗口</span>'+[["","全部"],["day","近1天"],["week","近7天"],["month","近30天"],["half","近180天"]].map(o=>'<button class="chip'+(R.win===o[0]?" on":"")+'" onclick="R.win=\''+o[0]+'\';renderReport()">'+o[1]+"</button>").join("")+"</div>";
   h+='<div class="frow"><span class="lab">bot 分类</span><button class="chip'+(R.cat===""?" on":"")+'" onclick="R.cat=\'\';renderReport()">全部</button>'
     +CATS.map(c=>'<button class="chip'+(R.cat===c[0]?" redon":"")+'" onclick="R.cat='+idArg(c[0])+';renderReport()">'+c[0]+"</button>").join("")+"</div></div>";
+  h+=batchBar("report");
   if(!TOPICS.length&&!HOTSPOTS.length&&!INSIGHTS.length){ h+='<div class="empty"><h3 class="serif">报告还没有内容</h3><p>每天两轮抓取写入后，这里自动生成报告。</p></div>'; el.innerHTML=h; return; }
   if(!list.length) h+='<div class="empty"><h3 class="serif">这个筛选下没有选题</h3><p>换个日期、窗口或分类再看。</p></div>';
   const groups={}; list.forEach(t=>{(groups[t.category||"未分类"]=groups[t.category||"未分类"]||[]).push(t);});
   Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(t=>+t.refLikes||0))-Math.max(...groups[a].map(t=>+t.refLikes||0))).forEach(c=>{
     h+='<div class="grouphead"><b class="serif">'+esc(c)+'</b><span>'+groups[c].length+" 条</span></div>";
-    h+=groups[c].map(topicCard).join("");
+    h+=groups[c].map(t=>topicCard(t,"report")).join("");
   });
   if(HOTSPOTS.length){ h+='<div class="grouphead"><b class="serif">🔥 全平台热点</b><span>'+HOTSPOTS.length+" 条</span></div>";
-    h+=HOTSPOTS.map(hs=>'<article class="card"><div class="badges"><span class="badge">'+esc(hs.date||"")+'</span>'+(hs.suitable==="suitable"?'<span class="badge" style="background:#00A8701f;color:#00A870">适合做 bot</span>':hs.suitable==="unsuitable"?'<span class="badge">不适合做 bot</span>':"")+'</div><div class="ttl serif">'+esc(hs.keyword||hs.title||"热点")+"</div>"+(hs.whyHot?'<p class="theme">'+esc(hs.whyHot)+"</p>":"")+"</article>").join(""); }
+    h+=HOTSPOTS.map(hs=>'<article class="card">'+batchCheck("report","hotspots",hs)+'<div class="badges"><span class="badge">'+esc(hs.date||"")+'</span>'+(hs.suitable==="suitable"?'<span class="badge" style="background:#00A8701f;color:#00A870">适合做 bot</span>':hs.suitable==="unsuitable"?'<span class="badge">不适合做 bot</span>':"")+'</div><div class="ttl serif">'+esc(hs.keyword||hs.title||"热点")+"</div>"+(hs.whyHot?'<p class="theme">'+esc(hs.whyHot)+"</p>":"")+"</article>").join(""); }
   if(INSIGHTS.length){ h+='<div class="grouphead"><b class="serif">💬 评论区洞察</b><span>'+INSIGHTS.length+" 条</span></div>";
-    h+=INSIGHTS.map(i=>'<article class="card"><div class="quote">“'+esc(i.commentContent||"")+'”</div><div class="anglebox"><p class="small semi" style="color:#2F7CF6">选题切口 · '+esc(i.category||"")+'</p><div class="ttl serif" style="margin:6px 0">'+esc(i.angleTitle||"")+"</div></div></article>").join(""); }
+    h+=INSIGHTS.map(i=>'<article class="card">'+batchCheck("report","insights",i)+'<div class="quote">“'+esc(i.commentContent||"")+'”</div><div class="anglebox"><p class="small semi" style="color:#2F7CF6">选题切口 · '+esc(i.category||"")+'</p><div class="ttl serif" style="margin:6px 0">'+esc(i.angleTitle||"")+"</div></div></article>").join(""); }
   el.innerHTML=h;
 }
 window.exportReport = function(){
