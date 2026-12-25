@@ -53,6 +53,9 @@ select{border:1px solid var(--border);background:var(--card);color:var(--text);b
 .grouphead{display:flex;align-items:baseline;gap:8px;margin:22px 0 10px}
 .grouphead b{font-size:18px}.grouphead span{color:var(--gray);font-size:12px}
 .grouphead button{margin-left:auto;border:0;background:none;color:var(--red);font-size:13px;cursor:pointer}
+.grouphead .foldbtn{margin-left:0;color:var(--gray);font-size:15px;padding:2px 4px}
+.foldbar{display:flex;gap:8px;align-items:center;margin:16px 0 2px}
+.foldbar span{color:var(--gray);font-size:12px;margin-right:auto}
 .tcard{display:flex;gap:12px}
 .cover{width:84px;height:112px;border-radius:12px;object-fit:cover;flex:none;background:var(--muted)}
 .coverph{width:84px;height:112px;border-radius:12px;flex:none;background:var(--muted);color:var(--gray);display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:6px}
@@ -713,6 +716,12 @@ window.convertInsight = function(id){
 
 /* ---------- Tab 1 选题台 ---------- */
 const F = {cat:"",status:"",q:"",sort:"flow",win:"",src:"",group:true};
+const collapsedCats = {};
+window.toggleCat = function(name){ collapsedCats[name]=!collapsedCats[name]; renderList(); };
+window.setAllCatsCollapsed = function(collapsed){
+  filteredTopics().forEach(t=>{ collapsedCats[t.category||"未分类"]=collapsed; });
+  renderList();
+};
 function catStats(){
   return CATS.map(([name,hint])=>{ const ts=TOPICS.filter(t=>t.category===name);
     return {name,hint,n:ts.length,max:ts.reduce((m,t)=>Math.max(m,+t.refLikes||0),0)}; });
@@ -768,8 +777,11 @@ window.renderList = function(){
   if(!F.group){ el.innerHTML=ts.map(topicCard).join(""); return; }
   const groups={}; ts.forEach(t=>{ (groups[t.category||"未分类"]=groups[t.category||"未分类"]||[]).push(t); });
   const order=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(t=>+t.refLikes||0))-Math.max(...groups[a].map(t=>+t.refLikes||0)));
-  el.innerHTML=order.map(c=>{ const g=groups[c], hint=(CATS.find(x=>x[0]===c)||[])[1]||"";
-    return '<div class="grouphead"><b class="serif">'+esc(c)+'</b><span>'+g.length+" 条 · 最高 "+num(Math.max(...g.map(t=>+t.refLikes||0)))+" 赞"+(hint?" · "+hint:"")+'</span><button onclick="setF(\'cat\','+idArg(c)+')">只看这类</button></div>'+g.map(topicCard).join("");
+  const foldbar = '<div class="foldbar"><span>共 '+order.length+' 个 bot 分类 · '+ts.length+' 条</span>'
+    + '<button class="chip" onclick="setAllCatsCollapsed(true)">一键全部折叠</button>'
+    + '<button class="chip" onclick="setAllCatsCollapsed(false)">一键全部展开</button></div>';
+  el.innerHTML=foldbar+order.map(c=>{ const g=groups[c], hint=(CATS.find(x=>x[0]===c)||[])[1]||"", folded=!!collapsedCats[c];
+    return '<div class="grouphead"><button class="foldbtn" onclick="toggleCat('+idArg(c)+')" aria-label="'+(folded?"展开":"折叠")+'">'+(folded?"▸":"▾")+'</button><b class="serif" onclick="toggleCat('+idArg(c)+')" style="cursor:pointer">'+esc(c)+'</b><span>'+g.length+" 条 · 最高 "+num(Math.max(...g.map(t=>+t.refLikes||0)))+" 赞"+(hint?" · "+hint:"")+'</span><button onclick="toggleCat('+idArg(c)+')">'+(folded?"展开":"折叠")+'</button><button style="margin-left:0" onclick="setF(\'cat\','+idArg(c)+')">只看这类</button></div>'+(folded?"":g.map(topicCard).join(""));
   }).join("");
 };
 
