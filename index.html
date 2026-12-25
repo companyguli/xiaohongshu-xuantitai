@@ -717,6 +717,13 @@ window.convertInsight = function(id){
 /* ---------- Tab 1 选题台 ---------- */
 const F = {cat:"",status:"",q:"",sort:"flow",win:"",src:"",group:true};
 const collapsedCats = {};
+let catBarCollapsed = false;
+try{ catBarCollapsed = localStorage.getItem("xuantitai_catbar_collapsed")==="1"; }catch(e){}
+window.toggleCatBar = function(){
+  catBarCollapsed=!catBarCollapsed;
+  try{ localStorage.setItem("xuantitai_catbar_collapsed", catBarCollapsed?"1":"0"); }catch(e){}
+  renderTopics();
+};
 window.toggleCat = function(name){ collapsedCats[name]=!collapsedCats[name]; renderList(); };
 window.setAllCatsCollapsed = function(collapsed){
   filteredTopics().forEach(t=>{ collapsedCats[t.category||"未分类"]=collapsed; });
@@ -739,10 +746,13 @@ function renderTopics(){
   const el = document.getElementById("page-topics");
   const stats = catStats(), allMax = TOPICS.reduce((m,t)=>Math.max(m,+t.refLikes||0),0);
   let h = playbook();
-  h += '<div class="secttl"><b>bot 分类</b><span>条数 · 该分类最高流量</span></div><div class="chips">';
-  h += '<button class="chip'+(F.cat===""?" on":"")+'" onclick="setF(\'cat\',\'\')">全部分类<small>'+TOPICS.length+" 条 · 最高 "+num(allMax)+" 赞</small></button>";
-  h += stats.map(s=>'<button class="chip'+(F.cat===s.name?" redon":"")+(s.n===0?" dim":"")+'" onclick="setF(\'cat\','+idArg(s.name)+')">'+s.name+"<small>"+s.n+" 条"+(s.n?" · 最高 "+num(s.max)+" 赞":"")+"</small></button>").join("");
-  h += "</div>";
+  h += '<div class="secttl"><b>bot 分类</b><span>'+(catBarCollapsed?("当前："+esc(F.cat||"全部分类")):"条数 · 该分类最高流量")+'</span><button class="chip" onclick="toggleCatBar()">'+(catBarCollapsed?"▸ 展开":"▾ 折叠")+'</button></div>';
+  if(!catBarCollapsed){
+    h += '<div class="chips">';
+    h += '<button class="chip'+(F.cat===""?" on":"")+'" onclick="setF(\'cat\',\'\')">全部分类<small>'+TOPICS.length+" 条 · 最高 "+num(allMax)+" 赞</small></button>";
+    h += stats.map(s=>'<button class="chip'+(F.cat===s.name?" redon":"")+(s.n===0?" dim":"")+'" onclick="setF(\'cat\','+idArg(s.name)+')">'+s.name+"<small>"+s.n+" 条"+(s.n?" · 最高 "+num(s.max)+" 赞":"")+"</small></button>").join("");
+    h += "</div>";
+  }
   h += '<div class="card" style="margin-top:14px"><div class="pipe">'+STATUS.map(s=>{
     const n=TOPICS.filter(t=>t.status===s[0]).length;
     return '<button class="'+(F.status===s[0]?"on":"")+'" onclick="setF(\'status\',\''+(F.status===s[0]?"":s[0])+'\')"><div class="n serif"'+(F.status===s[0]?' style="color:'+s[2]+'"':"")+">"+n+'</div><div class="nm"><span class="dot" style="background:'+s[2]+'"></span>'+s[1]+'</div><div class="bar" style="background:'+s[2]+'"></div></button>';
