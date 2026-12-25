@@ -32,7 +32,7 @@
   {
    "id": 11,
    "category": "穿搭美妆bot",
-   "status": "doing",
+   "status": "idea",
    "sourceType": "category",
    "windowTag": "half",
    "priority": "normal",
@@ -57,7 +57,18 @@
    "sourceTier": "B",
    "verified": true,
    "notes": "07-22；8778赞/1.1万收藏/83评论，已核实；分类偏弱；图片链接未抓到",
-   "updatedAt": "2026-12-25T10:46:34.356Z"
+   "updatedAt": "2026-12-25T11:01:47.491Z",
+   "plannedDate": null,
+   "seasonTag": "",
+   "linkedHotspot": "",
+   "whyNow": "",
+   "commentCategory": "",
+   "checklist": "[{\"label\":\"封面 · 白/浅底，顶部 2 行大标题压荧光/撕纸条\",\"done\":false},{\"label\":\"封面 · 标题下关键词行（如 勇气|文字|力量）\",\"done\":false},{\"label\":\"封面 · 下半部卡通/IP 形象，底部关键词条\",\"done\":false},{\"label\":\"内页 · 重复标题块在顶部\",\"done\":false},{\"label\":\"内页 · 编号条目 1. 2. 3…\",\"done\":false},{\"label\":\"内页 · 每条短句 + 2–4 句展开\",\"done\":false},{\"label\":\"内页 · 关键词荧光标亮\",\"done\":false},{\"label\":\"内页 · 末页收尾金句\",\"done\":false},{\"label\":\"正文 · 1 句钩子 + 鼓励 + 8–10 个标签\",\"done\":false},{\"label\":\"正文 · 置顶评论放编号复制清单\",\"done\":false}]",
+   "likes": null,
+   "collects": null,
+   "comments": null,
+   "followersGained": null,
+   "reviewNote": ""
   },
   {
    "id": 10,
@@ -326,5 +337,5 @@
  "hotspots": [],
  "insights": [],
  "deletedIds": [],
- "updatedAt": "2026-12-25T19:00:01+08:00"
+ "updatedAt": "2026-12-25T11:01:48.848Z"
 }
