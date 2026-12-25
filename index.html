@@ -12,6 +12,9 @@ body{background:var(--bg);color:var(--text);font-family:"PingFang SC","Hiragino 
 h1{font-size:30px;font-weight:700}
 .sub{color:var(--gray);font-size:14px;line-height:1.6;margin-top:6px}
 .syncnote{color:var(--gray);font-size:12px;margin-top:4px}
+.lockbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px;margin:12px 0 0;font-size:13px}
+.lockbar .sp{margin-left:auto}
+#savestate{color:var(--gray);font-size:12px}
 .tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:4px;margin:16px 0;position:sticky;top:8px;z-index:30}
 .tabs button{flex:1;border:0;background:transparent;color:var(--gray);font-size:14px;padding:9px 2px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .tabs button.on{background:var(--text);color:var(--bg);font-weight:600}
@@ -80,6 +83,7 @@ select{border:1px solid var(--border);background:var(--card);color:var(--text);b
 .btn.blueb{background:#2F7CF6;color:#fff;border-color:#2F7CF6;font-weight:600}
 .btn.greenb{background:#00A870;color:#fff;border-color:#00A870;font-weight:600}
 .btn.ghost{border:0;color:var(--gray)}
+.btn:disabled{opacity:.5}
 .fab{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;border:0;border-radius:999px;padding:13px 26px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(255,36,66,.35);cursor:pointer;z-index:40}
 .empty{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px 20px;text-align:center;margin-bottom:12px}
 .empty .ic{width:56px;height:56px;border-radius:50%;background:var(--muted);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:24px}
@@ -116,13 +120,22 @@ input[type=date]{border:1px solid var(--border);background:var(--card);color:var
 .pagehead{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}
 .pagehead h2{font-size:24px}
 .pagehead .btn{margin-left:auto;flex:none}
+.form label{display:block;font-size:13px;color:var(--gray);margin:14px 0 6px;font-weight:600}
+.form input[type=text],.form input[type=number],.form input[type=password],.form textarea,.form select{width:100%;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit}
+.form input[type=date]{width:100%;border-radius:10px;padding:10px 12px}
+.form textarea{min-height:76px;line-height:1.6;resize:vertical}
+.form .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.steps{padding-left:20px;font-size:14px;line-height:1.85}
+.warn{background:rgba(255,36,66,.08);border:1px solid rgba(255,36,66,.35);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.7;margin:12px 0}
 </style></head><body>
 <div class="wrap">
 <h1 class="serif">bot 合集选题</h1>
-<p class="sub" id="headsub"></p>
+<p class="sub" id="headsub">正在加载最新数据…</p>
 <p class="syncnote" id="syncnote"></p>
+<div class="lockbar" id="lockbar"></div>
 <nav class="tabs" id="tabs"></nav>
-<section class="tabpage" id="page-topics"></section>
+<section class="tabpage on" id="page-topics"><div class="empty"><div class="ic">✦</div><h3 class="serif">正在加载…</h3><p>从 data.json 读取最新选题、热点和评论洞察。</p></div></section>
 <section class="tabpage" id="page-hotspots"></section>
 <section class="tabpage" id="page-hottopics"></section>
 <section class="tabpage" id="page-insights"></section>
@@ -133,8 +146,103 @@ input[type=date]{border:1px solid var(--border);background:var(--card);color:var
 <div class="drawer" id="drawer"></div>
 <div class="toast" id="toast"></div>
 <script>
-const DATA = {"topics": [{"id": 8, "category": "学习职场bot", "status": "idea", "sourceType": "category", "windowTag": "week", "priority": "high", "title": "Share一些无痛变聪明的小tips", "originalTitle": "无痛变聪明的小tips（自存", "sourceAccount": "喵喵", "referenceUrl": "https://www.xiaohongshu.com/explore/6b292843000000002a005024", "refLikes": 48000, "refCollects": 52000, "refComments": 1337, "bodyCopy": "编号无痛学习小tips清单（已截断）", "tags": "#个人成长 #无痛学习 #变聪明 #自我提升 #学习方法", "themeSummary": "无痛变聪明学习tips，气泡标题封面+正文编号清单", "collectionStructure": "页面所见1图封面+正文编号清单（至少6条）；非多图内页，标注为B层参考", "entries": "原创方向：看剧学语言、刷视频学技能、游戏学知识、碎片时间复盘", "angle": "无痛学习标题强，可做多图编号tips版", "trafficReason": "近7天4.8万赞5.2万收藏，收藏超点赞", "titleTemplate": "Share一些<主题>小tips", "coverType": "bubble", "imageCount": 1, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "3天前；4.8万赞/5.2万收藏/1337评论，已核实；单图+正文合集；图片链接未抓到"}, {"id": 11, "category": "穿搭美妆bot", "status": "idea", "sourceType": "category", "windowTag": "half", "priority": "normal", "title": "Share一些化妆很多次才懂的冷知识tips", "originalTitle": "需要化妆很多次才知道的冷知识", "sourceAccount": "野小梨", "referenceUrl": "https://www.xiaohongshu.com/explore/6a5f4be8000000001102d50a", "refLikes": 8778, "refCollects": 11000, "refComments": 83, "bodyCopy": "编号化妆冷知识清单（已截断）", "tags": "#新手化妆技巧 #化妆 #变美 #化妆小技巧 #冷知识 #美妆", "themeSummary": "化妆多次才知道的冷知识合集，文字截图封面", "collectionStructure": "4图+正文编号条目11条以上", "entries": "原创方向：妆前精简、底妆服帖、面部平整度、新手避坑", "angle": "化妆冷知识收藏强，可做新手必看合集", "trafficReason": "收藏1.1万高于点赞，新手存图意愿强", "titleTemplate": "Share一些<主题>tips", "coverType": "collage", "imageCount": 4, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "07-22；8778赞/1.1万收藏/83评论，已核实；分类偏弱；图片链接未抓到"}, {"id": 10, "category": "旅行bot", "status": "idea", "sourceType": "category", "windowTag": "half", "priority": "high", "title": "Share一些不绕路的城市三日游清单", "originalTitle": "亲测不绕路，上海懒人三日游直接抄攻略！！", "sourceAccount": "柠檬不是酸的", "referenceUrl": "https://www.xiaohongshu.com/explore/6a93c8cc0000000021025bd2", "refLikes": 34000, "refCollects": 26000, "refComments": 205, "bodyCopy": "上海三天两晚懒人路线攻略（已截断）", "tags": "#上海旅游攻略 #上海三日游 #周末去哪儿 #上海citywalk", "themeSummary": "上海懒人三日游路线合集，插画路线图封面", "collectionStructure": "9图，按天路线/美食/拍照点", "entries": "原创方向：三日路线、不绕路顺序、美食打卡、拍照点", "angle": "懒人路线可抄作业，旅行清单收藏强", "trafficReason": "3.4万赞2.6万收藏，可直接抄作业", "titleTemplate": "Share一些<主题>清单", "coverType": "collage", "imageCount": 9, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "09-17；3.4万赞/2.6万收藏/205评论，已核实；图片链接未抓到"}, {"id": 9, "category": "朋友圈文案bot", "status": "idea", "sourceType": "category", "windowTag": "month", "priority": "normal", "seasonTag": "跨年", "title": "Share一些提前收藏的跨年朋友圈文案", "originalTitle": "提前收藏 | 2027跨年文案", "sourceAccount": "汐茵", "referenceUrl": "https://www.xiaohongshu.com/explore/6b046c49000000002a02b104", "refLikes": 6114, "refCollects": 4362, "refComments": 147, "bodyCopy": "编号跨年文案清单共26条（已截断，不照抄）", "tags": "#趣味文案 #跨年文案 #朋友圈文案 #跨年需要仪式感", "themeSummary": "2027跨年朋友圈文案合集，气泡标题封面", "collectionStructure": "气泡封面+正文编号文案清单26条；图片张数未抓到", "entries": "原创方向：趣味谐音跨年句、仪式感短句、朋友圈配图句", "angle": "跨年朋友圈文案季节性强，提前收藏", "trafficReason": "近30天6114赞，季节提前收藏需求", "titleTemplate": "Share一些<季节>文案合集", "coverType": "bubble", "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "编辑于11-24；6114赞/4362收藏/147评论，已核实；图片张数/链接未抓到"}, {"id": 7, "category": "影视动漫bot", "status": "idea", "sourceType": "category", "windowTag": "half", "priority": "low", "title": "Share一些值得蹲的待播剧清单", "originalTitle": "最新待播电视剧热度榜盘点，你期待哪一部？", "sourceAccount": "追剧小达人", "referenceUrl": "https://www.xiaohongshu.com/explore/6a8c5169000000001700bccf", "refLikes": 5988, "refCollects": 1589, "refComments": 1072, "bodyCopy": "待播电视剧热度榜盘点（已截断）", "tags": "#追剧 #电视剧 #待播剧 #好剧推荐 #剧荒推荐", "themeSummary": "待播电视剧热度榜合集，海报网格封面", "collectionStructure": "4图，海报拼贴+排名清单", "entries": "原创方向：待播剧热度、题材分类、开播时间、期待值", "angle": "待播剧榜评论活跃，可做追剧清单", "trafficReason": "点赞5988偏弱但评论1072，讨论度高", "titleTemplate": "Share一些<主题>清单", "coverType": "collage", "imageCount": 4, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "09-09；5988赞/1589收藏/1072评论，已核实；分类偏弱；图片链接未抓到"}, {"id": 6, "category": "必做必玩bot", "status": "idea", "sourceType": "category", "windowTag": "week", "priority": "low", "seasonTag": "寒假", "title": "寒假必做榜：把假期过成喜欢的样子", "originalTitle": "*寒假必做榜！已经想好我的完美寒假计划！", "sourceAccount": "椰椰奶冻", "referenceUrl": "https://www.xiaohongshu.com/explore/6b23acdd000000000901a805", "refLikes": 922, "refCollects": 1353, "refComments": 19, "bodyCopy": "想放寒假了（正文短句）", "tags": "#寒假 #寒假日常 #寒假计划 #寒假安排", "themeSummary": "寒假必做榜合集，卡通封面+大标题", "collectionStructure": "6图，寒假必做事项分布内页", "entries": "原创方向：宅家仪式、见朋友、补觉、看剧、做手工、短途出行", "angle": "寒假季节窗口，可提前做寒假必做榜", "trafficReason": "收藏高于点赞说明清单价值，但点赞仅922，分类当天偏弱", "titleTemplate": "<场景>必做榜", "coverType": "collage", "imageCount": 6, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "7天前；922赞/1353收藏/19评论，已核实；该分类当天没抓到流量好的，此为最佳有效；图片链接未抓到"}, {"id": 5, "category": "女性成长bot", "status": "idea", "sourceType": "category", "windowTag": "week", "priority": "high", "title": "Share一些女生掌握主动权的高能量tips", "originalTitle": "我等这篇帖子等了二十年.........", "sourceAccount": "神经病收容所", "referenceUrl": "https://www.xiaohongshu.com/explore/6b20b39e000000001502504d", "refLikes": 23000, "refCollects": 10000, "refComments": 151, "bodyCopy": "收录神帖类正文+标签（已截断）", "tags": "#女性成长 #女性智慧 #女性力量 #女性独立 #高能量 #独立女性", "themeSummary": "女性独立高能量帖子合集，黄色截图风封面", "collectionStructure": "10图，截图合集页", "entries": "原创方向：主动权、边界感、赚钱能力、情绪稳定、独立决策", "angle": "女性高能量主题近7天爆发，可做主体性tips原创合集", "trafficReason": "近7天2.3万赞，女性成长情绪共鸣强", "titleTemplate": "Share一些<主题>tips", "coverType": "collage", "imageCount": 10, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "4天前；2.3万赞/1万收藏/151评论，已核实；图片链接未抓到"}, {"id": 4, "category": "美食必吃bot", "status": "idea", "sourceType": "category", "windowTag": "week", "priority": "normal", "seasonTag": "冬日", "title": "Share一些减脂期也能放心吃的低卡零食list", "originalTitle": "🧾 Mark｜一些减脂期也可以吃的低卡小零食～", "sourceAccount": "我爱吃蛋挞", "referenceUrl": "https://www.xiaohongshu.com/explore/69453644000000001e0318ee", "refLikes": 5408, "refCollects": 4385, "refComments": 51, "bodyCopy": "自存版持续更新的低卡零食清单（已截断）", "tags": "#低卡零食 #减脂期零食 #解馋小零食 #宿舍党必备零食 #低卡", "themeSummary": "减脂期低卡零食必吃合集，产品拼贴封面", "collectionStructure": "6图，编号零食条目+产品图", "entries": "原创方向：低卡奶酪类、果茶、魔芋零食、宿舍囤货", "angle": "减脂零食收藏意愿强，可做冬日低卡必吃榜", "trafficReason": "近7天5408赞，收藏接近点赞，存图意愿强；分类整体偏弱", "titleTemplate": "Share一些<品类>必吃大合集", "coverType": "collage", "imageCount": 6, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "编辑于12-19；5408赞/4385收藏/51评论，已核实；该分类当天流量偏弱；图片链接未抓到"}, {"id": 3, "category": "生活tips bot", "status": "idea", "sourceType": "category", "windowTag": "half", "priority": "high", "title": "Share一些有点怪但真的能变开朗的小tips", "originalTitle": "一些很邪门但能保持开朗的小tips", "sourceAccount": "清酒的酒", "referenceUrl": "https://www.xiaohongshu.com/explore/6aebe206000000001500502a", "refLikes": 51000, "refCollects": 30000, "refComments": 1490, "bodyCopy": "无正文散文，仅标签（页面所见）", "tags": "#保持乐观积极 #幸福感 #幸福感知力 #自我成长 #心态调整 #拒绝内耗", "themeSummary": "保持开朗的心态小tips合集，白底手写标题+简笔画", "collectionStructure": "15图，编号tips，约一页一条", "entries": "原创方向：晒太阳、整理房间、主动夸人、减少刷负面信息等开朗小动作", "angle": "反常识小tips标题抓眼，适合做开朗心态清单", "trafficReason": "5.1万赞3万收藏，反常识标题+可收藏清单", "titleTemplate": "一些<形容><主题>tips", "coverType": "collage", "imageCount": 15, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "发布11-05；5.1万赞/3万收藏/1490评论，已核实；抓取2026-12-25；图片链接未抓到"}, {"id": 2, "category": "情感治愈bot", "status": "idea", "sourceType": "category", "windowTag": "month", "priority": "high", "title": "Share一些适合写在扉页上的治愈句子", "originalTitle": "适合写在扉页上的句子3.0", "sourceAccount": "听云", "referenceUrl": "https://www.xiaohongshu.com/explore/6a4f47b2000000000702bdc4", "refLikes": 26000, "refCollects": 25000, "refComments": 148, "bodyCopy": "编号治愈句子清单（已截断，不照抄）", "tags": "#治愈语录 #语录 #摘抄 #文案 #金句 #好句分享", "themeSummary": "适合写在扉页的治愈句子合集，手写页风格", "collectionStructure": "18图，编号句子+手写页", "entries": "原创方向：写在扉页、送朋友、年末寄语、治愈短句", "angle": "扉页句收藏率极高，可做治愈摘抄合集", "trafficReason": "近30天2.6万赞2.5万收藏，收藏率极高", "titleTemplate": "Share一些<主题>语录", "coverType": "collage", "imageCount": 18, "imageUrls": [], "sourceTier": "B", "verified": true, "notes": "11-29；2.6万赞/2.5万收藏/148评论，已核实；图片链接未抓到"}, {"id": 1, "category": "文案语录bot", "status": "idea", "sourceType": "category", "windowTag": "half", "priority": "high", "title": "Share一些低谷时能撑住自己的勇气语录💧", "originalTitle": "幸福｜Share一些赋予你勇气的语录💧", "sourceAccount": "爱吃泡芙的芙芙", "referenceUrl": "https://www.xiaohongshu.com/explore/6a706d58000000002202f68a", "refLikes": 32000, "refCollects": 16000, "refComments": 502, "bodyCopy": "正文为勇气主题短句合集（已截断，不照抄原文）", "tags": "#幸福 #勇气 #语录 #文字的力量 #文字语录 #生活美学 #文字 #我会被文字打动 #浪漫生活的记录者 #小众文案", "themeSummary": "赋予勇气的语录合集，白底撕纸Share封面+卡通，编号/分组短句内页", "collectionStructure": "6图，封面+语录页，每页一组短句", "entries": "原创方向：低谷时看的勇气句、重新开始、慢慢变好、给自己打气", "angle": "勇气语录上限与收藏率最高，适合做撕纸Share同款排版原创合集", "trafficReason": "半年窗口3.2万赞1.6万收藏，情绪共鸣+存图意愿强", "titleTemplate": "Share一些<主题>语录💧", "coverType": "tear-share", "imageCount": 6, "imageUrls": [], "sourceTier": "A", "verified": true, "notes": "bot分类:文案语录bot；发布:编辑于08-10；点赞3.2万/收藏1.6万/评论502，已逐篇打开核实；抓取2026-12-25；图片链接未抓到"}], "hotspots": [], "insights": [], "updatedAt": "2026-12-25 17:45"};
-const TOPICS = DATA.topics||[], HOTSPOTS = DATA.hotspots||[], INSIGHTS = DATA.insights||[];
+/* ---------- 真动态数据层：GitHub data.json 是唯一数据源 ---------- */
+const GH = {owner:"companyguli", repo:"xiaohongshu-xuantitai", branch:"main", path:"data.json"};
+const TOKEN_KEY = "xuantitai_gh_token";
+let DATA = {topics:[], hotspots:[], insights:[], deletedIds:[], updatedAt:""};
+let TOPICS = [], HOTSPOTS = [], INSIGHTS = [];
+let loaded = false, saving = false;
+const getToken = () => { try{ return localStorage.getItem(TOKEN_KEY)||""; }catch(e){ return ""; } };
+const unlocked = () => !!getToken();
+function normalize(d){
+  d = d && typeof d==="object" ? d : {};
+  return {topics:Array.isArray(d.topics)?d.topics:[], hotspots:Array.isArray(d.hotspots)?d.hotspots:[],
+          insights:Array.isArray(d.insights)?d.insights:[], deletedIds:Array.isArray(d.deletedIds)?d.deletedIds:[],
+          updatedAt:d.updatedAt||""};
+}
+function syncArrays(){ TOPICS = DATA.topics; HOTSPOTS = DATA.hotspots; INSIGHTS = DATA.insights; }
+const sameId = (a,b) => String(a)===String(b);
+const idArg = id => "'" + String(id).replace(/\\/g,"\\\\").replace(/'/g,"\\'") + "'";
+const newId = prefix => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+function fmtUpdated(v){
+  if(!v) return "未知";
+  const d = new Date(v);
+  if(isNaN(d)) return String(v);
+  const p = n => String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+}
+let toastTimer;
+function toast(msg, ms){ const el=document.getElementById("toast"); el.textContent=msg; el.style.display="block";
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none", ms||3200); }
+function setSaveState(state){
+  const el=document.getElementById("savestate"); if(!el) return;
+  el.textContent = state==="saving" ? "保存中…" : state==="saved" ? "已保存 "+new Date().toLocaleTimeString("zh-CN") : state==="error" ? "保存失败" : "";
+}
+async function loadData(){
+  const r = await fetch("data.json?t="+Date.now(), {cache:"no-store"});
+  if(!r.ok) throw new Error("data.json 读取失败（HTTP "+r.status+"）");
+  DATA = normalize(await r.json()); syncArrays(); loaded = true; renderAll();
+}
+window.refreshData = async function(){
+  try{ await loadData(); toast("已刷新到最新数据"); }
+  catch(e){ toast("❌ 刷新失败："+e.message, 5000); }
+};
+const b64enc = s => { const bytes=new TextEncoder().encode(s); let bin="";
+  bytes.forEach(b=>bin+=String.fromCharCode(b)); return btoa(bin); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,"")), c=>c.charCodeAt(0)));
+const apiUrl = () => "https://api.github.com/repos/"+GH.owner+"/"+GH.repo+"/contents/"+GH.path;
+const ghHeaders = tok => ({Authorization:"Bearer "+tok, Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28"});
+async function ghGetData(tok){
+  const r = await fetch(apiUrl()+"?ref="+GH.branch+"&t="+Date.now(), {headers:ghHeaders(tok), cache:"no-store"});
+  if(r.status===404) return {data:normalize(null), sha:null};
+  if(!r.ok){ const e=await r.json().catch(()=>({}));
+    throw new Error("读取 GitHub 数据失败（HTTP "+r.status+(e.message?"："+e.message:"")+"）"); }
+  const j = await r.json();
+  return {data:normalize(JSON.parse(b64dec(j.content))), sha:j.sha};
+}
+/* 保存：先 GET 最新 data.json，在最新副本上应用修改再 PUT；409 自动重试一次。
+   失败不假装成功：提示原因并重新拉服务器数据回滚本地显示。 */
+async function saveData(mutator, successMsg){
+  if(!unlocked()){ openUnlock(); return false; }
+  if(saving){ toast("正在保存，稍等一下"); return false; }
+  saving = true; setSaveState("saving");
+  try{
+    for(let attempt=0; attempt<2; attempt++){
+      const got = await ghGetData(getToken());
+      const draft = got.data;
+      mutator(draft);
+      draft.updatedAt = new Date().toISOString();
+      const body = {message:"网页编辑选题台 "+new Date().toLocaleString("zh-CN"),
+                    content:b64enc(JSON.stringify(draft,null,1)), branch:GH.branch};
+      if(got.sha) body.sha = got.sha;
+      const r = await fetch(apiUrl(), {method:"PUT",
+        headers:Object.assign({"Content-Type":"application/json"}, ghHeaders(getToken())),
+        body:JSON.stringify(body)});
+      if(r.status===409 && attempt===0) continue;
+      if(!r.ok){ const e=await r.json().catch(()=>({}));
+        throw new Error("GitHub 返回 HTTP "+r.status+(e.message?"："+e.message:"")); }
+      DATA = normalize(draft); syncArrays(); renderAll(); setSaveState("saved");
+      toast("✅ "+successMsg+"（已实时保存）");
+      return true;
+    }
+    throw new Error("数据刚被别处更新，冲突重试后仍失败，请刷新后再试");
+  }catch(err){
+    setSaveState("error");
+    toast("❌ 保存失败："+err.message+"。本地显示已恢复为服务器最新数据。", 6000);
+    try{ await loadData(); }catch(e){}
+    return false;
+  }finally{ saving = false; }
+}
+function tombstone(draft, id){
+  if(!draft.deletedIds.some(x=>sameId(x,id))) draft.deletedIds.push(id);
+}
+function requireUnlock(fn){
+  if(unlocked()){ fn(); return; }
+  toast("先解锁编辑，才能改这条");
+  openUnlock(fn);
+}
+
+/* ---------- 常量与通用 helpers ---------- */
 const CATS = [["文案语录bot","勇气·内核语录上限收藏最高"],["生活tips bot","幸福感配季节更强"],["美食必吃bot","必吃必喝季节收藏高"],["必做必玩bot","仪式感窗口爆发"],["女性成长bot","主体性上限高"],["情感治愈bot","共鸣转发评论强"],["学习职场bot","方法清单收藏稳"],["穿搭美妆bot","种草图片驱动"],["影视动漫bot","片单节点爆发"],["宠物萌宠bot","日常用品"],["游戏bot","攻略角色梗图"],["旅行bot","目的地必去必吃"],["朋友圈文案bot","节点前收藏强"],["年末总结bot","人生梳理年末爆发"]];
 const STATUS = [["idea","灵感","#7C5CFF"],["todo","待写","#FF2442"],["doing","制作中","#FF8A00"],["published","已发布","#00A870"],["reviewed","已复盘","#8A8A8F"]];
 const WINDOW = {day:"近1天",week:"近7天",month:"近30天",half:"近180天"};
@@ -149,16 +257,62 @@ const num = v => { if(v==null||v==="") return "—"; const n=+v; if(isNaN(n)) re
 const flowScore = t => (+t.refLikes||0)+(+t.refCollects||0)*0.6+(+t.refComments||0)*0.4;
 const stOf = s => STATUS.find(x=>x[0]===s)||STATUS[0];
 const dateOf = v => v?String(v).slice(0,10):"";
-let toastTimer;
-function toast(msg){ const el=document.getElementById("toast"); el.textContent=msg; el.style.display="block"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none",3200); }
-const SPACE_ONLY = () => toast("这是同步网页，只能看；新建/编辑/推进状态请回 Muse 里的「小红书选题台」空间操作");
 function openDrawer(html){ document.getElementById("drawer").innerHTML=html; document.getElementById("drawer").classList.add("open"); document.getElementById("mask").classList.add("open"); document.getElementById("drawer").scrollTop=0; }
 function closeDrawer(){ document.getElementById("drawer").classList.remove("open"); document.getElementById("mask").classList.remove("open"); }
 document.getElementById("mask").onclick = closeDrawer;
 document.getElementById("fab").onclick = () => openEditor(null);
 
-/* ---------- header & tabs ---------- */
-(function(){
+/* ---------- 解锁编辑（token 只存本浏览器 localStorage） ---------- */
+let pendingAfterUnlock = null;
+window.openUnlock = function(pending){
+  pendingAfterUnlock = pending || null;
+  let h = '<div class="dhead"><b>🔓 解锁编辑</b><button class="x" onclick="closeDrawer()">✕</button></div>';
+  h += '<p class="small gray" style="line-height:1.7">解锁后就能直接在这个网页里改状态、编辑、新建、删除，实时保存，不用进 Muse。只需要做一次下面这几步，拿到一个只管这个选题台仓库的钥匙（token）粘贴进来。</p>';
+  h += '<ol class="steps">'
+    + '<li>点下面按钮打开 GitHub（登录你的 <b>companyguli</b> 账号），这是创建钥匙的页面。打不开就手动走：GitHub 头像 → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token。</li>'
+    + '<li><b>Token name</b> 随便填，比如 xuantitai；<b>Expiration</b> 选长一点（比如 90 天），过期后重新生成再粘贴一次就行。</li>'
+    + '<li><b>Repository access</b> 选 <b>Only select repositories</b>，只选 <b>xiaohongshu-xuantitai</b> 这一个仓库。</li>'
+    + '<li><b>Permissions → Repository permissions → Contents</b> 选 <b>Read and write</b>，其他都不用动。</li>'
+    + '<li>点 <b>Generate token</b>，复制生成的 token（只显示这一次），粘贴到下面框里。</li></ol>';
+  h += '<div class="actions"><a class="btn black" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">打开 GitHub 创建 token 页面 ↗</a></div>';
+  h += '<div class="warn">⚠️ <b>不要把 token 发给任何人，包括 Muse。</b>它只存在你这台设备的浏览器里，不会上传到别处。换手机/电脑打开这个网页时，在新设备上重新粘贴一次即可；不用了点「锁定」就能清除。</div>';
+  h += '<div class="form"><label>把 token 粘贴到这里</label>'
+    + '<input type="password" id="tokeninput" placeholder="github_pat_…" autocomplete="off">'
+    + '<p class="small red" id="tokenerr" style="margin-top:8px"></p></div>';
+  h += '<div class="actions"><button class="btn redb" id="tokenbtn" onclick="submitToken()">保存并解锁</button>'
+    + '<button class="btn ghost" onclick="closeDrawer()">先只看，不解锁</button></div>';
+  openDrawer(h);
+};
+window.submitToken = async function(){
+  const v = document.getElementById("tokeninput").value.trim();
+  const err = document.getElementById("tokenerr");
+  if(!v){ err.textContent = "先把 token 粘贴进来"; return; }
+  const btn = document.getElementById("tokenbtn");
+  btn.disabled = true; btn.textContent = "验证中…"; err.textContent = "";
+  try{
+    const r = await fetch("https://api.github.com/repos/"+GH.owner+"/"+GH.repo,
+      {headers:ghHeaders(v), cache:"no-store"});
+    if(r.status===401||r.status===403) throw new Error("这个 token 无效或权限不对，检查是不是复制完整、Contents 有没有选 Read and write");
+    if(r.status===404) throw new Error("这个 token 看不到 xiaohongshu-xuantitai 仓库，检查 Repository access 有没有只选这个仓库");
+    if(!r.ok) throw new Error("GitHub 返回 HTTP "+r.status+"，稍后再试");
+    try{ localStorage.setItem(TOKEN_KEY, v); }catch(e){ throw new Error("浏览器不让存 token（可能在无痕/隐私模式），换普通窗口再试"); }
+    closeDrawer(); renderLockbar();
+    toast("🔓 已解锁，现在可以直接在网页里编辑了");
+    const pending = pendingAfterUnlock; pendingAfterUnlock = null;
+    if(pending) pending();
+  }catch(e){
+    err.textContent = e.message;
+    btn.disabled = false; btn.textContent = "保存并解锁";
+  }
+};
+window.lockNow = function(){
+  try{ localStorage.removeItem(TOKEN_KEY); }catch(e){}
+  renderLockbar();
+  toast("🔒 已锁定，token 已从这台设备的浏览器清除");
+};
+
+/* ---------- 头部 / 锁条 / tabs ---------- */
+function renderHeader(){
   const withFlow = TOPICS.filter(t=>t.refLikes).length;
   const soon = TOPICS.filter(t=>{ if(!t.plannedDate) return false; const d=(new Date(t.plannedDate)-new Date())/864e5; return d>=0&&d<=7; }).length;
   const overdue = TOPICS.filter(t=>t.plannedDate && new Date(t.plannedDate)<new Date() && t.status!=="published" && t.status!=="reviewed").length;
@@ -168,7 +322,21 @@ document.getElementById("fab").onclick = () => openEditor(null);
   if(overdue) extra += " · 逾期 "+overdue+" 条";
   if(pub.length) extra += " · 已发布累计赞藏 "+num(pubFlow);
   document.getElementById("headsub").textContent = "每天两轮自动写入：早上按 bot 分类抓流量好的合集，10 点抓全平台热点、热点×bot 选题和评论区洞察。共 "+TOPICS.length+" 条 · "+withFlow+" 条带对标流量 · "+extra;
-  document.getElementById("syncnote").textContent = "与选题台空间全量同步 · 更新于 "+DATA.updatedAt+"（北京时间）· 选题 "+TOPICS.length+" 条 · 热点 "+HOTSPOTS.length+" 条 · 评论洞察 "+INSIGHTS.length+" 条";
+  document.getElementById("syncnote").textContent = "真动态网页 · 数据源 GitHub data.json · 更新于 "+fmtUpdated(DATA.updatedAt)+" · 选题 "+TOPICS.length+" 条 · 热点 "+HOTSPOTS.length+" 条 · 评论洞察 "+INSIGHTS.length+" 条";
+}
+function renderLockbar(){
+  const el = document.getElementById("lockbar");
+  if(unlocked()){
+    el.innerHTML = '<span>🔓 <b>编辑已解锁</b>，改完实时保存</span><span id="savestate"></span>'
+      + '<span class="sp"></span><button class="btn" onclick="refreshData()">刷新数据</button>'
+      + '<button class="btn ghost" onclick="lockNow()">锁定 / 清除 token</button>';
+  }else{
+    el.innerHTML = '<span>🔒 <b>只读模式</b>，解锁后能改状态、编辑、新建</span><span id="savestate"></span>'
+      + '<span class="sp"></span><button class="btn" onclick="refreshData()">刷新数据</button>'
+      + '<button class="btn redb" onclick="openUnlock()">解锁编辑</button>';
+  }
+}
+(function renderTabs(){
   const tabs = [["topics","选题台"],["hotspots","🔥 今日热点"],["hottopics","⚡ 热点选题"],["insights","💬 评论洞察"],["report","📄 报告"]];
   document.getElementById("tabs").innerHTML = tabs.map(([k,n],i)=>'<button data-tab="'+k+'" class="'+(i===0?"on":"")+'">'+n+"</button>").join("");
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
@@ -177,10 +345,14 @@ document.getElementById("fab").onclick = () => openEditor(null);
     document.getElementById("fab").style.display = b.dataset.tab==="topics" ? "" : "none";
     window.scrollTo({top:0});
   });
-  document.getElementById("page-topics").classList.add("on");
 })();
+function renderAll(){
+  renderHeader(); renderLockbar();
+  renderTopics(); renderHotspots(); renderHotTopics(); renderInsights(); renderReport();
+}
+window.goTab = function(k){ const b=document.querySelector('[data-tab="'+k+'"]'); if(b) b.click(); };
 
-/* ---------- topic card ---------- */
+/* ---------- 选题卡片与详情 ---------- */
 function badges(t){
   const st = stOf(t.status), src = SOURCE[t.sourceType]||SOURCE.category;
   let h = '<span class="badge" style="background:'+st[2]+'1f;color:'+st[2]+'">'+st[1]+"</span>";
@@ -228,15 +400,15 @@ function topicCard(t){
   h += '<p class="meta2">'+esc(meta2)+"</p>";
   if(t.likes||t.collects||t.comments||t.followersGained) h += '<p class="meta2">我的数据：赞 '+num(t.likes)+" · 藏 "+num(t.collects)+" · 评 "+num(t.comments)+" · 新增关注 "+num(t.followersGained)+"</p>";
   if(t.reviewNote) h += '<p class="meta2">复盘：'+esc(t.reviewNote)+"</p>";
-  h += '<div class="actions"><button class="btn black" onclick="openDetail('+t.id+')">完整详情</button>';
-  if(t.status==="published") h += '<button class="btn" style="background:#00A870;color:#fff;border-color:#00A870" onclick="SPACE_ONLY()">填数据复盘</button>';
-  else if(next) h += '<button class="btn" style="background:'+next[2]+';color:#fff;border-color:'+next[2]+'" onclick="SPACE_ONLY()">推进到'+next[1]+"</button>";
+  h += '<div class="actions"><button class="btn black" onclick="openDetail('+idArg(t.id)+')">完整详情</button>';
+  if(t.status==="published") h += '<button class="btn" style="background:#00A870;color:#fff;border-color:#00A870" onclick="openEditor('+idArg(t.id)+')">填数据复盘</button>';
+  else if(next) h += '<button class="btn" style="background:'+next[2]+';color:#fff;border-color:'+next[2]+'" onclick="setStatus('+idArg(t.id)+','+idArg(next[0])+')">推进到'+next[1]+"</button>";
   if(url) h += '<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">原笔记</a>';
-  h += '<button class="btn ghost" style="margin-left:auto" onclick="openEditor('+t.id+')">编辑</button></div></article>';
+  h += '<button class="btn ghost" style="margin-left:auto" onclick="openEditor('+idArg(t.id)+')">编辑</button></div></article>';
   return h;
 }
 window.openDetail = function(id){
-  const t = TOPICS.find(x=>x.id===id); if(!t) return;
+  const t = TOPICS.find(x=>sameId(x.id,id)); if(!t) return;
   const imgs=(t.imageUrls||[]).filter(Boolean), url=t.referenceUrl||"";
   const entries = String(t.entries||"").split(/[、\n]/).filter(Boolean);
   let h = '<div class="dhead"><b>完整详情</b><button class="x" onclick="closeDrawer()">✕</button></div>';
@@ -246,7 +418,9 @@ window.openDetail = function(id){
   if(t.originalTitle) h += '<p class="orig">原标题：'+esc(t.originalTitle)+"</p>";
   h += flowRow(t);
   h += '<p class="src">'+esc(t.sourceAccount||"")+(t.sourceTier?"（"+esc(t.sourceTier)+"层）":"")+(t.verified?' · <span class="verified">已逐篇核实</span>':"")+(t.createdAt?" · 入库 "+dateOf(t.createdAt):"")+"</p>";
-  if(url) h += '<a class="btn redb" href="'+esc(url)+'" target="_blank" rel="noopener">打开原笔记 ↗</a>';
+  h += '<div class="dsec">改状态</div><div class="chips">'+STATUS.map(s=>
+    '<button class="chip'+(t.status===s[0]?" on":"")+'" onclick="setStatus('+idArg(t.id)+','+idArg(s[0])+')"><span class="dot" style="background:'+s[2]+'"></span>'+s[1]+"</button>").join("")+"</div>";
+  if(url) h += '<div class="actions"><a class="btn redb" href="'+esc(url)+'" target="_blank" rel="noopener">打开原笔记 ↗</a></div>';
   const sum = [["主题",t.themeSummary],["合集结构",t.collectionStructure],["为什么流量好",t.trafficReason],["切入角度",t.angle],["关联热点",t.linkedHotspot],["为什么现在发",t.whyNow],["评论分类",t.commentCategory]].filter(x=>x[1]);
   if(sum.length) h += '<div class="sumbox"><b>主题总结</b>'+sum.map(x=>'<div class="lab">'+x[0]+"</div><p>"+esc(x[1])+"</p>").join("")+"</div>";
   if(t.bodyCopy) h += '<div class="dsec">正文文案</div><div class="borderbox">'+esc(t.bodyCopy)+"</div>";
@@ -257,29 +431,103 @@ window.openDetail = function(id){
   if(meta2.length) h += '<div class="dsec">合集结构</div>'+meta2.map(x=>'<p class="meta2">'+x[0]+"："+esc(x[1])+"</p>").join("");
   if(t.notes) h += '<div class="dsec">备注</div><div class="borderbox">'+esc(t.notes)+"</div>";
   if(t.likes||t.collects||t.comments||t.followersGained||t.reviewNote) h += '<div class="dsec">发布数据与复盘</div><p class="meta2">赞 '+num(t.likes)+" · 藏 "+num(t.collects)+" · 评 "+num(t.comments)+" · 新增关注 "+num(t.followersGained)+"</p>"+(t.reviewNote?'<div class="borderbox">'+esc(t.reviewNote)+"</div>":"");
-  h += '<div class="actions"><button class="btn black" onclick="openEditor('+t.id+')">编辑这条</button></div>';
+  h += '<div class="actions"><button class="btn black" onclick="openEditor('+idArg(t.id)+')">编辑这条</button>'
+     + '<button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteTopic('+idArg(t.id)+')">删除这条</button></div>';
   openDrawer(h);
 };
-window.openEditor = function(id){
-  const t = id?TOPICS.find(x=>x.id===id):null;
-  const chk = t?checklistArr(t):[];
-  let h = '<div class="dhead"><b>'+(t?"编辑合集选题":"新建合集选题")+'</b><button class="x" onclick="closeDrawer()">✕</button></div>';
-  h += '<p class="small gray">这是同步网页，表单只能本地预览（标题公式和排版清单可玩），保存请回 Muse 里的「小红书选题台」空间。</p>';
-  h += '<div class="dsec">bot 分类</div><div class="chips">'+CATS.map(c=>'<button class="chip'+(t&&t.category===c[0]?" redon":"")+'" onclick="pickChip(this)">'+c[0]+"</button>").join("")+"</div>";
-  h += '<div class="genbox"><b>标题公式生成器</b><div class="chips" style="margin-top:10px" id="tplchips">'+TEMPLATES.map((x,i)=>'<button class="chip'+(i===0?" redon":"")+'" data-tpl="'+esc(x)+'" onclick="pickTpl(this)">'+esc(x)+"</button>").join("")+"</div>";
-  h += '<input type="text" id="genfill" placeholder="填入主题，如：低谷时撑住自己的勇气" oninput="genPreview()">';
-  h += '<div class="frow"><span class="lab">版本后缀</span><select id="genver" onchange="genPreview()"><option value="">无</option><option>1.0</option><option>2.0</option><option>过冬版</option></select></div>';
-  h += '<p class="serif" id="genpreview" style="font-size:17px;font-weight:700;margin:10px 0"></p>';
-  h += '<button class="btn black" onclick="document.getElementById(\'edtitle\').value=document.getElementById(\'genpreview\').textContent;toast(\'已填入标题（本地预览）\')">填入标题</button></div>';
-  h += '<div class="dsec">改写标题 *</div><div class="genbox" style="margin:0"><input type="text" id="edtitle" style="margin:0" value="'+esc(t?t.title:"")+'"></div>';
-  if(t&&t.originalTitle) h += '<div class="dsec">原标题</div><p class="orig">'+esc(t.originalTitle)+"</p>";
-  h += '<div class="dsec">状态</div><div class="chips">'+STATUS.map(s=>'<button class="chip'+(t&&t.status===s[0]?" on":"")+'" onclick="pickChip(this)"><span class="dot" style="background:'+s[2]+'"></span>'+s[1]+"</button>").join("")+"</div>";
-  h += '<div class="dsec">来源</div><div class="chips">'+Object.values(SOURCE).map(s=>'<button class="chip'+(t&&(SOURCE[t.sourceType]||[])[0]===s[0]?" on":"")+'" onclick="pickChip(this)">'+s[0]+"</button>").join("")+"</div>";
-  h += '<div class="dsec">排版清单 <span class="gray small" id="chkcount"></span></div><div id="chklist">';
-  h += CHECKLIST.map((c,i)=>{ const done = chk[i]&&chk[i].done; return '<label class="chk'+(done?" done":"")+'"><input type="checkbox" '+(done?"checked":"")+' onchange="chkToggle(this)"><span><b>'+c[0]+"</b> · "+c[1]+"</span></label>"; }).join("");
+window.setStatus = function(id, status){
+  requireUnlock(async ()=>{
+    const ok = await saveData(draft=>{
+      const t = draft.topics.find(x=>sameId(x.id,id));
+      if(!t) throw new Error("这条选题在服务器上不存在了（可能已被删除）");
+      t.status = status; t.updatedAt = new Date().toISOString();
+    }, "状态已改为「"+stOf(status)[1]+"」");
+    if(ok && document.getElementById("drawer").classList.contains("open")) openDetail(id);
+  });
+};
+window.deleteTopic = function(id){
+  requireUnlock(async ()=>{
+    const t = TOPICS.find(x=>sameId(x.id,id));
+    if(!confirm("确定删除这条选题吗？\n「"+(t?t.title:"")+"」\n删除后每日同步也不会把它加回来。")) return;
+    const ok = await saveData(draft=>{
+      draft.topics = draft.topics.filter(x=>!sameId(x.id,id));
+      tombstone(draft, id);
+    }, "选题已删除");
+    if(ok) closeDrawer();
+  });
+};
+
+/* ---------- 选题编辑器（新建/编辑，保存实时写回 data.json） ---------- */
+let editingId = null;
+const fv = v => v==null ? "" : String(v);
+window.openEditor = function(id, preset){
+  const t = id!=null ? TOPICS.find(x=>sameId(x.id,id)) : null;
+  if(id!=null && !t && !preset){ toast("这条选题不存在了，刷新看看"); return; }
+  const v = Object.assign({}, t||{}, preset||{});
+  editingId = id;
+  const chk = checklistArr(v);
+  let h = '<div class="dhead"><b>'+(id!=null?"编辑合集选题":"新建合集选题")+'</b><button class="x" onclick="closeDrawer()">✕</button></div>';
+  if(!unlocked()) h += '<div class="warn">🔒 现在是只读模式：可以先把内容填好，点保存时会让你解锁，填的内容不会丢。标题公式和排版清单现在就能用。</div>';
+  h += '<div class="form">';
+  h += '<label>bot 分类</label><div class="chips" id="edcatchips">'
+    + CATS.map(c=>'<button class="chip'+(v.category===c[0]?" redon":"")+'" onclick="pickCat(this,'+idArg(c[0])+')">'+c[0]+"</button>").join("")+"</div>"
+    + '<input type="text" id="ed-category" style="margin-top:8px" placeholder="分类名（点上面选，或自己填新分类）" value="'+esc(fv(v.category))+'">';
+  h += '<div class="genbox"><b>标题公式生成器</b><div class="chips" style="margin-top:10px" id="tplchips">'
+    + TEMPLATES.map((x,i)=>'<button class="chip'+(i===0?" redon":"")+'" data-tpl="'+esc(x)+'" onclick="pickTpl(this)">'+esc(x)+"</button>").join("")+"</div>"
+    + '<input type="text" id="genfill" placeholder="填入主题，如：低谷时撑住自己的勇气" oninput="genPreview()">'
+    + '<div class="frow"><span class="lab">版本后缀</span><select id="genver" onchange="genPreview()"><option value="">无</option><option>1.0</option><option>2.0</option><option>过冬版</option></select></div>'
+    + '<p class="serif" id="genpreview" style="font-size:17px;font-weight:700;margin:10px 0"></p>'
+    + '<button class="btn black" onclick="document.getElementById(\'ed-title\').value=document.getElementById(\'genpreview\').textContent;toast(\'已填入标题\')">填入标题</button></div>';
+  h += '<label>改写标题 *</label><input type="text" id="ed-title" value="'+esc(fv(v.title))+'" placeholder="Share一些…">';
+  h += '<label>原标题</label><input type="text" id="ed-originalTitle" value="'+esc(fv(v.originalTitle))+'">';
+  h += '<label>状态</label><div class="chips" id="edstatus">'
+    + STATUS.map(s=>'<button class="chip'+((v.status||"idea")===s[0]?" on":"")+'" data-val="'+s[0]+'" onclick="pickChip(this)"><span class="dot" style="background:'+s[2]+'"></span>'+s[1]+"</button>").join("")+"</div>";
+  h += '<label>来源</label><div class="chips" id="edsource">'
+    + Object.entries(SOURCE).map(([k,s])=>'<button class="chip'+((v.sourceType||"category")===k?" on":"")+'" data-val="'+k+'" onclick="pickChip(this)">'+s[0]+"</button>").join("")+"</div>";
+  h += '<div class="row3"><div><label>优先级</label><select id="ed-priority">'
+    + [["high","高"],["normal","普通"],["low","低"]].map(o=>'<option value="'+o[0]+'"'+((v.priority||"normal")===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+"</select></div>"
+    + '<div><label>计划日期</label><input type="date" id="ed-plannedDate" value="'+esc(dateOf(v.plannedDate))+'"></div>'
+    + '<div><label>季节标签</label><input type="text" id="ed-seasonTag" value="'+esc(fv(v.seasonTag))+'" placeholder="跨年/寒假…"></div></div>';
+  h += '<div class="row3"><div><label>时间窗口</label><select id="ed-windowTag"><option value="">无</option>'
+    + Object.entries(WINDOW).map(([k,n])=>'<option value="'+k+'"'+(v.windowTag===k?" selected":"")+">"+n+"</option>").join("")+"</select></div>"
+    + '<div><label>封面类型</label><select id="ed-coverType"><option value="">未定</option>'
+    + Object.entries(COVER).map(([k,n])=>'<option value="'+k+'"'+(v.coverType===k?" selected":"")+">"+n+"</option>").join("")+"</select></div>"
+    + '<div><label>图片张数</label><input type="number" id="ed-imageCount" value="'+esc(fv(v.imageCount))+'"></div></div>';
+  h += '<label>主题总结</label><textarea id="ed-themeSummary">'+esc(fv(v.themeSummary))+"</textarea>";
+  h += '<label>正文文案</label><textarea id="ed-bodyCopy">'+esc(fv(v.bodyCopy))+"</textarea>";
+  h += '<label>合集条目方向（一行一条）</label><textarea id="ed-entries">'+esc(fv(v.entries))+"</textarea>";
+  h += '<label>切入角度</label><textarea id="ed-angle">'+esc(fv(v.angle))+"</textarea>";
+  h += '<div class="row2"><div><label>关联热点</label><input type="text" id="ed-linkedHotspot" value="'+esc(fv(v.linkedHotspot))+'"></div>'
+    + '<div><label>为什么现在发</label><input type="text" id="ed-whyNow" value="'+esc(fv(v.whyNow))+'"></div></div>';
+  h += '<label>内容标签（空格分隔）</label><input type="text" id="ed-tags" value="'+esc(fv(v.tags))+'" placeholder="#语录 #治愈">';
+  h += '<label>图片链接（一行一个，封面放第一行）</label><textarea id="ed-imageUrls">'+esc((v.imageUrls||[]).join("\n"))+"</textarea>";
+  h += '<div class="row2"><div><label>来源账号</label><input type="text" id="ed-sourceAccount" value="'+esc(fv(v.sourceAccount))+'"></div>'
+    + '<div><label>原笔记链接</label><input type="text" id="ed-referenceUrl" value="'+esc(fv(v.referenceUrl))+'"></div></div>';
+  h += '<div class="row3"><div><label>对标点赞</label><input type="number" id="ed-refLikes" value="'+esc(fv(v.refLikes))+'"></div>'
+    + '<div><label>对标收藏</label><input type="number" id="ed-refCollects" value="'+esc(fv(v.refCollects))+'"></div>'
+    + '<div><label>对标评论</label><input type="number" id="ed-refComments" value="'+esc(fv(v.refComments))+'"></div></div>';
+  h += '<div class="row2"><div><label>标题模板</label><input type="text" id="ed-titleTemplate" value="'+esc(fv(v.titleTemplate))+'"></div>'
+    + '<div><label>评论分类（评论区切口时填）</label><input type="text" id="ed-commentCategory" value="'+esc(fv(v.commentCategory))+'"></div></div>';
+  h += '<label>备注</label><textarea id="ed-notes">'+esc(fv(v.notes))+"</textarea>";
+  h += '<div class="dsec">排版清单 <span class="gray small" id="chkcount"></span></div><div id="chklist">'
+    + CHECKLIST.map((c,i)=>{ const done = chk[i]&&chk[i].done;
+        return '<label class="chk'+(done?" done":"")+'"><input type="checkbox" '+(done?"checked":"")+' onchange="chkToggle(this)"><span><b>'+c[0]+"</b> · "+c[1]+"</span></label>"; }).join("")
+    + "</div>";
+  h += '<div class="dsec">发布数据与复盘</div><div class="row2">'
+    + '<div><label>我的点赞</label><input type="number" id="ed-likes" value="'+esc(fv(v.likes))+'"></div>'
+    + '<div><label>我的收藏</label><input type="number" id="ed-collects" value="'+esc(fv(v.collects))+'"></div>'
+    + '<div><label>我的评论</label><input type="number" id="ed-comments" value="'+esc(fv(v.comments))+'"></div>'
+    + '<div><label>新增关注</label><input type="number" id="ed-followersGained" value="'+esc(fv(v.followersGained))+'"></div></div>';
+  h += '<label>复盘备注</label><textarea id="ed-reviewNote">'+esc(fv(v.reviewNote))+"</textarea>";
   h += "</div>";
-  h += '<div class="actions"><button class="btn redb" onclick="SPACE_ONLY()">'+(t?"保存修改":"记下这个合集")+"</button></div>";
+  h += '<div class="actions"><button class="btn redb" onclick="saveEditor()">'+(id!=null?"保存修改":"记下这个合集")+"</button>"
+    + (id!=null?'<button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteTopic('+idArg(id)+')">删除这条</button>':"")
+    + "</div>";
   openDrawer(h); genPreview(); chkCount();
+};
+window.pickCat = function(el, name){
+  [...el.parentNode.children].forEach(c=>c.classList.remove("redon")); el.classList.add("redon");
+  document.getElementById("ed-category").value = name;
 };
 window.pickChip = el => { [...el.parentNode.children].forEach(c=>c.classList.remove("on","redon")); el.classList.add("on"); };
 window.pickTpl = el => { [...el.parentNode.children].forEach(c=>c.classList.remove("redon")); el.classList.add("redon"); genPreview(); };
@@ -292,7 +540,177 @@ window.genPreview = function(){
 };
 window.chkToggle = el => { el.closest(".chk").classList.toggle("done",el.checked); chkCount(); };
 function chkCount(){ const all=document.querySelectorAll("#chklist input"); const done=[...all].filter(i=>i.checked).length;
-  const el=document.getElementById("chkcount"); if(el) el.textContent = done+"/"+all.length+"（本地勾选，不回写空间）"; }
+  const el=document.getElementById("chkcount"); if(el) el.textContent = done+"/"+all.length+"（保存后同步）"; }
+function collectEditor(){
+  const g = k => document.getElementById("ed-"+k).value.trim();
+  const gn = k => { const v=g(k); return v===""?null:+v; };
+  const chipVal = (sel, dflt) => { const el=document.querySelector(sel+" .on"); return el?el.dataset.val:dflt; };
+  const chkEls = [...document.querySelectorAll("#chklist input")];
+  return {
+    category:g("category")||"未分类", title:g("title"), originalTitle:g("originalTitle"),
+    status:chipVal("#edstatus","idea"), sourceType:chipVal("#edsource","category"),
+    priority:g("priority"), plannedDate:g("plannedDate")||null, seasonTag:g("seasonTag"),
+    windowTag:g("windowTag"), coverType:g("coverType"), imageCount:gn("imageCount"),
+    themeSummary:g("themeSummary"), bodyCopy:g("bodyCopy"), entries:g("entries"), angle:g("angle"),
+    linkedHotspot:g("linkedHotspot"), whyNow:g("whyNow"), tags:g("tags"),
+    imageUrls:g("imageUrls").split(/\n+/).map(s=>s.trim()).filter(Boolean),
+    sourceAccount:g("sourceAccount"), referenceUrl:g("referenceUrl"),
+    refLikes:gn("refLikes"), refCollects:gn("refCollects"), refComments:gn("refComments"),
+    titleTemplate:g("titleTemplate"), commentCategory:g("commentCategory"), notes:g("notes"),
+    checklist:JSON.stringify(CHECKLIST.map((c,i)=>({label:c[0]+" · "+c[1], done:!!(chkEls[i]&&chkEls[i].checked)}))),
+    likes:gn("likes"), collects:gn("collects"), comments:gn("comments"),
+    followersGained:gn("followersGained"), reviewNote:g("reviewNote")
+  };
+}
+window.saveEditor = async function(){
+  const v = collectEditor();
+  if(!v.title){ toast("标题不能为空"); return; }
+  const id = editingId;
+  if(!unlocked()){
+    openUnlock(()=>{ openEditor(id, v); toast("已解锁，确认内容后点保存"); });
+    return;
+  }
+  const now = new Date().toISOString();
+  const ok = await saveData(draft=>{
+    if(id==null){
+      draft.topics.unshift(Object.assign(
+        {id:newId("web-"), createdAt:now, verified:false, sourceTier:"", collectionStructure:"", trafficReason:""},
+        v, {updatedAt:now}));
+    }else{
+      const t = draft.topics.find(x=>sameId(x.id,id));
+      if(!t) throw new Error("这条选题在服务器上不存在了（可能已被删除）");
+      Object.assign(t, v, {updatedAt:now});
+    }
+  }, id==null?"新选题已保存":"修改已保存");
+  if(ok) closeDrawer();
+};
+
+/* ---------- 热点 / 评论洞察：通用小编辑器 + 一键转选题 + 删除 ---------- */
+const SIMPLE_SPECS = {
+  hotspot:{title:"热点", key:"hotspots", prefix:"web-hs-", fields:[
+    ["keyword","热点词 *","text"],["date","日期","date"],["rank","热榜排名","number"],
+    ["heatLabel","热度量级","text"],["whyHot","为什么火","textarea"],
+    ["duration","持续时长","select",[["day","预计当天"],["week","预计约一周"],["season","季节性"]]],
+    ["suitable","适合做 bot","select",[["suitable","适合"],["unsuitable","不适合"],["","未判断"]]],
+    ["suitableReason","bot 切入理由","textarea"],["noteTitle","代表笔记标题","text"],
+    ["noteUrl","代表笔记链接","text"],["sourceAccount","代表笔记账号","text"],
+    ["refLikes","代表笔记点赞","number"],["refCollects","代表笔记收藏","number"],["refComments","代表笔记评论","number"],
+    ["tags","内容标签","text"]]},
+  insight:{title:"评论洞察", key:"insights", prefix:"web-ins-", fields:[
+    ["commentContent","高赞评论内容 *","textarea"],["commentAuthor","评论作者","text"],
+    ["commentLikes","评论点赞","number"],["date","日期","date"],
+    ["category","六类分类","select",INSIGHT_CATS.map(c=>[c[0],c[0]])],
+    ["discussionSummary","评论区都在说什么","textarea"],["noteTitle","所在笔记标题","text"],
+    ["noteUrl","所在笔记链接","text"],["noteLikes","笔记点赞","number"],
+    ["noteCollects","笔记收藏","number"],["noteComments","笔记评论","number"],
+    ["angleTitle","选题切口标题","text"],["angleEntries","条目方向（一行一条）","textarea"],
+    ["angleDetail","切口说明","textarea"],["botCategory","建议 bot 分类","text"]]}
+};
+let simpleKind = null, simpleId = null;
+window.openSimpleEditor = function(kind, id, preset){
+  const spec = SIMPLE_SPECS[kind];
+  const item = id!=null ? DATA[spec.key].find(x=>sameId(x.id,id)) : null;
+  const v = Object.assign({}, item||{}, preset||{});
+  if(!v.date) v.date = new Date().toISOString().slice(0,10);
+  simpleKind = kind; simpleId = id;
+  let h = '<div class="dhead"><b>'+(id!=null?"编辑":"手动补一条")+spec.title+'</b><button class="x" onclick="closeDrawer()">✕</button></div>';
+  if(!unlocked()) h += '<div class="warn">🔒 现在是只读模式：可以先填，点保存时会让你解锁，填的内容不会丢。</div>';
+  h += '<div class="form">' + spec.fields.map(([k,label,type,opts])=>{
+    if(type==="textarea") return '<label>'+label+'</label><textarea id="sf-'+k+'">'+esc(fv(v[k]))+"</textarea>";
+    if(type==="select") return '<label>'+label+'</label><select id="sf-'+k+'">'
+      + opts.map(o=>'<option value="'+esc(o[0])+'"'+(fv(v[k])===o[0]?" selected":"")+">"+esc(o[1])+"</option>").join("")+"</select>";
+    return '<label>'+label+'</label><input type="'+type+'" id="sf-'+k+'" value="'+esc(type==="date"?dateOf(v[k]):fv(v[k]))+'">';
+  }).join("") + "</div>";
+  h += '<div class="actions"><button class="btn redb" onclick="saveSimple()">保存</button>'
+    + (id!=null?'<button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteSimple(\''+kind+'\','+idArg(id)+')">删除这条</button>':"")
+    + "</div>";
+  openDrawer(h);
+};
+window.saveSimple = async function(){
+  const spec = SIMPLE_SPECS[simpleKind], kind = simpleKind, id = simpleId;
+  const v = {};
+  spec.fields.forEach(([k,label,type])=>{
+    const raw = document.getElementById("sf-"+k).value.trim();
+    v[k] = type==="number" ? (raw===""?null:+raw) : raw;
+  });
+  const required = kind==="hotspot" ? v.keyword : v.commentContent;
+  if(!required){ toast(spec.fields[0][1].replace(" *","")+"不能为空"); return; }
+  if(!unlocked()){ openUnlock(()=>{ openSimpleEditor(kind, id, v); toast("已解锁，确认内容后点保存"); }); return; }
+  const ok = await saveData(draft=>{
+    if(id==null) draft[spec.key].unshift(Object.assign({id:newId(spec.prefix)}, v));
+    else{
+      const item = draft[spec.key].find(x=>sameId(x.id,id));
+      if(!item) throw new Error("这条"+spec.title+"在服务器上不存在了（可能已被删除）");
+      Object.assign(item, v);
+    }
+  }, spec.title+"已保存");
+  if(ok) closeDrawer();
+};
+window.deleteSimple = function(kind, id){
+  requireUnlock(async ()=>{
+    const spec = SIMPLE_SPECS[kind];
+    if(!confirm("确定删除这条"+spec.title+"吗？删除后每日同步也不会把它加回来。")) return;
+    const ok = await saveData(draft=>{
+      draft[spec.key] = draft[spec.key].filter(x=>!sameId(x.id,id));
+      tombstone(draft, id);
+    }, spec.title+"已删除");
+    if(ok) closeDrawer();
+  });
+};
+window.convertHotspot = function(id){
+  requireUnlock(async ()=>{
+    const hs = HOTSPOTS.find(x=>sameId(x.id,id)); if(!hs) return;
+    if(hs.convertedTopicId){ goTab("topics"); return; }
+    const now = new Date().toISOString(), nid = newId("web-");
+    const ok = await saveData(draft=>{
+      const h2 = draft.hotspots.find(x=>sameId(x.id,id));
+      if(!h2) throw new Error("这条热点在服务器上不存在了");
+      if(h2.convertedTopicId) throw new Error("这条热点已经转成选题了，刷新看看");
+      draft.topics.unshift({
+        id:nid, title:"Share一些"+(hs.keyword||"热点")+"合集", originalTitle:hs.noteTitle||"",
+        category:hs.botCategory||"生活tips bot", status:"idea", sourceType:"hotspot",
+        linkedHotspot:hs.keyword||"", whyNow:hs.suitableReason||"", angle:hs.suitableReason||"",
+        themeSummary:hs.whyHot||"", bodyCopy:"", entries:"", tags:hs.tags||"", imageUrls:[],
+        referenceUrl:hs.noteUrl||hs.referenceUrl||"", sourceAccount:hs.sourceAccount||"",
+        refLikes:hs.refLikes??hs.likes??null, refCollects:hs.refCollects??hs.collects??null,
+        refComments:hs.refComments??hs.comments??null, windowTag:"day", priority:"high",
+        seasonTag:"", plannedDate:null, coverType:"", imageCount:null, titleTemplate:"",
+        commentCategory:"", notes:"由热点「"+(hs.keyword||"")+"」一键转成，标题和条目记得再改成自己的。",
+        checklist:"[]", verified:false, sourceTier:"", collectionStructure:"", trafficReason:hs.whyHot||"",
+        likes:null, collects:null, comments:null, followersGained:null, reviewNote:"",
+        createdAt:now, updatedAt:now});
+      h2.convertedTopicId = nid;
+    }, "已转成 bot 选题");
+    if(ok) goTab("topics");
+  });
+};
+window.convertInsight = function(id){
+  requireUnlock(async ()=>{
+    const ins = INSIGHTS.find(x=>sameId(x.id,id)); if(!ins) return;
+    if(ins.convertedTopicId){ goTab("topics"); return; }
+    const now = new Date().toISOString(), nid = newId("web-");
+    const ok = await saveData(draft=>{
+      const i2 = draft.insights.find(x=>sameId(x.id,id));
+      if(!i2) throw new Error("这条评论洞察在服务器上不存在了");
+      if(i2.convertedTopicId) throw new Error("这条洞察已经转成选题了，刷新看看");
+      draft.topics.unshift({
+        id:nid, title:ins.angleTitle||"Share一些评论区切口合集", originalTitle:ins.noteTitle||"",
+        category:ins.botCategory||"文案语录bot", status:"idea", sourceType:"comment",
+        commentCategory:ins.category||"", linkedHotspot:"", whyNow:"", angle:ins.angleDetail||"",
+        themeSummary:ins.discussionSummary||"", bodyCopy:"", entries:ins.angleEntries||"",
+        tags:"", imageUrls:[], referenceUrl:ins.noteUrl||ins.referenceUrl||"", sourceAccount:"",
+        refLikes:ins.noteLikes??ins.refLikes??null, refCollects:ins.noteCollects??ins.refCollects??null,
+        refComments:ins.noteComments??ins.refComments??null, windowTag:"day", priority:"normal",
+        seasonTag:"", plannedDate:null, coverType:"", imageCount:null, titleTemplate:"",
+        notes:"由评论洞察一键转成（高赞评论："+String(ins.commentContent||"").slice(0,60)+"）",
+        checklist:"[]", verified:false, sourceTier:"", collectionStructure:"", trafficReason:"",
+        likes:null, collects:null, comments:null, followersGained:null, reviewNote:"",
+        createdAt:now, updatedAt:now});
+      i2.convertedTopicId = nid;
+    }, "已转成选题");
+    if(ok) goTab("topics");
+  });
+};
 
 /* ---------- Tab 1 选题台 ---------- */
 const F = {cat:"",status:"",q:"",sort:"flow",win:"",src:"",group:true};
@@ -303,7 +721,7 @@ function catStats(){
 function playbook(){
   return '<details class="card play"><summary><span class="red">✦</span><span class="semi">合集打法</span><span class="gray small">bot 分类 · 标题公式 · 排版 · 四档门槛</span><span class="chev">›</span></summary>'
   + '<h4>先分类，再挑流量好的（点一类直接新建）</h4><p>bot 是合集形式：一个主题收成一组条目。先按 bot 类型分类，再在每类里挑流量最好的，不要只抓文案语录。</p>'
-  + '<div class="catgrid">'+CATS.map(c=>'<button class="catbtn" onclick="openEditor(null)">'+c[0]+"<span>"+c[1]+"</span></button>").join("")+"</div>"
+  + '<div class="catgrid">'+CATS.map(c=>'<button class="catbtn" onclick="openEditor(null,{category:'+idArg(c[0])+'})">'+c[0]+"<span>"+c[1]+"</span></button>").join("")+"</div>"
   + '<h4>标题公式</h4>'+TEMPLATES.map(x=>"<p>"+esc(x)+"</p>").join("")+'<p class="gray">合集名词（语录/tips/list/合集/必X榜）+ emoji + 版本后缀（1.0/过冬版）</p>'
   + '<h4>排版（幸福快发芽式）</h4><p>4–6 图；封面白/浅底，顶部 2 行大标题压荧光/撕纸条，标题下关键词行，下半部卡通/IP 形象；内页重复标题块，编号短句 + 2–4 句展开，关键词荧光标亮，末页金句；正文 1 句钩子 + 鼓励 + 8–10 个标签；置顶评论放编号清单。</p>'
   + '<h4>四档门槛</h4><p>近1天：别硬凑，流量还没跑出来；近7天：头部约 1.2k–2.6k 赞；近30天：2k–2.5万；近180天：1万–3.2万。季节榜在窗口内爆发，勇气语录上限和收藏率最高，必吃榜收藏意愿强。</p>'
@@ -315,7 +733,7 @@ function renderTopics(){
   let h = playbook();
   h += '<div class="secttl"><b>bot 分类</b><span>条数 · 该分类最高流量</span></div><div class="chips">';
   h += '<button class="chip'+(F.cat===""?" on":"")+'" onclick="setF(\'cat\',\'\')">全部分类<small>'+TOPICS.length+" 条 · 最高 "+num(allMax)+" 赞</small></button>";
-  h += stats.map(s=>'<button class="chip'+(F.cat===s.name?" redon":"")+(s.n===0?" dim":"")+'" onclick="setF(\'cat\',\''+s.name+'\')">'+s.name+"<small>"+s.n+" 条"+(s.n?" · 最高 "+num(s.max)+" 赞":"")+"</small></button>").join("");
+  h += stats.map(s=>'<button class="chip'+(F.cat===s.name?" redon":"")+(s.n===0?" dim":"")+'" onclick="setF(\'cat\','+idArg(s.name)+')">'+s.name+"<small>"+s.n+" 条"+(s.n?" · 最高 "+num(s.max)+" 赞":"")+"</small></button>").join("");
   h += "</div>";
   h += '<div class="card" style="margin-top:14px"><div class="pipe">'+STATUS.map(s=>{
     const n=TOPICS.filter(t=>t.status===s[0]).length;
@@ -346,13 +764,13 @@ function filteredTopics(){
 window.renderList = function(){
   const el=document.getElementById("topiclist"); if(!el) return;
   const ts=filteredTopics();
-  if(!TOPICS.length){ el.innerHTML='<div class="empty"><div class="ic">✦</div><h3 class="serif">还没有选题</h3><p>每天早上按 bot 分类抓流量好的合集自动写入，10 点再补热点选题和评论切口。</p><div class="chips" style="justify-content:center">'+CATS.slice(0,8).map(c=>'<button class="chip" onclick="openEditor(null)">'+c[0]+"</button>").join("")+'</div><div class="actions" style="justify-content:center"><button class="btn redb" onclick="openEditor(null)">＋ 新建合集选题</button></div></div>'; return; }
+  if(!TOPICS.length){ el.innerHTML='<div class="empty"><div class="ic">✦</div><h3 class="serif">还没有选题</h3><p>每天早上按 bot 分类抓流量好的合集自动写入，10 点再补热点选题和评论切口。也可以解锁后自己新建。</p><div class="chips" style="justify-content:center">'+CATS.slice(0,8).map(c=>'<button class="chip" onclick="openEditor(null,{category:'+idArg(c[0])+'})">'+c[0]+"</button>").join("")+'</div><div class="actions" style="justify-content:center"><button class="btn redb" onclick="openEditor(null)">＋ 新建合集选题</button></div></div>'; return; }
   if(!ts.length){ el.innerHTML='<div class="empty"><h3 class="serif">这个筛选下还没有选题</h3><p>换个分类、状态、窗口或来源再看。</p><button class="btn redb" onclick="F.cat=\'\';F.status=\'\';F.win=\'\';F.src=\'\';F.q=\'\';renderTopics()">清除筛选，看全部</button></div>'; return; }
   if(!F.group){ el.innerHTML=ts.map(topicCard).join(""); return; }
   const groups={}; ts.forEach(t=>{ (groups[t.category||"未分类"]=groups[t.category||"未分类"]||[]).push(t); });
   const order=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(t=>+t.refLikes||0))-Math.max(...groups[a].map(t=>+t.refLikes||0)));
   el.innerHTML=order.map(c=>{ const g=groups[c], hint=(CATS.find(x=>x[0]===c)||[])[1]||"";
-    return '<div class="grouphead"><b class="serif">'+esc(c)+'</b><span>'+g.length+" 条 · 最高 "+num(Math.max(...g.map(t=>+t.refLikes||0)))+" 赞"+(hint?" · "+hint:"")+'</span><button onclick="setF(\'cat\',\''+c+'\')">只看这类</button></div>'+g.map(topicCard).join("");
+    return '<div class="grouphead"><b class="serif">'+esc(c)+'</b><span>'+g.length+" 条 · 最高 "+num(Math.max(...g.map(t=>+t.refLikes||0)))+" 赞"+(hint?" · "+hint:"")+'</span><button onclick="setF(\'cat\','+idArg(c)+')">只看这类</button></div>'+g.map(topicCard).join("");
   }).join("");
 };
 
@@ -361,13 +779,13 @@ let hotDate = "";
 function renderHotspots(){
   const el=document.getElementById("page-hotspots");
   const dates=[...new Set(HOTSPOTS.map(h=>h.date).filter(Boolean))].sort().reverse();
-  if(!hotDate) hotDate = dates[0]||new Date().toISOString().slice(0,10);
+  if(!hotDate || (dates.length && !dates.includes(hotDate) && !HOTSPOTS.some(h=>h.date===hotDate))) hotDate = dates[0]||new Date().toISOString().slice(0,10);
   const list=HOTSPOTS.filter(h=>h.date===hotDate).sort((a,b)=>(+a.rank||99)-(+b.rank||99));
   const fit=list.filter(h=>h.suitable==="suitable").length;
-  let h='<div class="pagehead"><h2 class="serif"><span class="red">🔥</span> 全平台热点</h2><button class="btn" onclick="SPACE_ONLY()">手动补一条</button></div>';
+  let h='<div class="pagehead"><h2 class="serif"><span class="red">🔥</span> 全平台热点</h2><button class="btn" onclick="openSimpleEditor(\'hotspot\',null)">手动补一条</button></div>';
   h+='<p class="sub">每天 10 点自动抓取写入 · '+esc(hotDate)+" 共 "+list.length+" 条 · "+fit+" 条适合做 bot</p>";
-  h+='<div class="frow" style="margin:12px 0">'+dates.map(d=>'<button class="chip'+(d===hotDate?" on":"")+'" onclick="hotDate=\''+d+'\';renderHotspots()">'+d+"</button>").join("")+'<input type="date" value="'+esc(hotDate)+'" onchange="hotDate=this.value;renderHotspots()"></div>';
-  if(!list.length){ h+='<div class="empty"><div class="ic">🔥</div><h3 class="serif">'+esc(hotDate)+' 还没有热点</h3><p>每天 10 点自动抓全平台热点写入，也可以手动补一条。</p><button class="btn redb" onclick="SPACE_ONLY()">手动补一条热点</button></div>'; }
+  h+='<div class="frow" style="margin:12px 0">'+dates.map(d=>'<button class="chip'+(d===hotDate?" on":"")+'" onclick="hotDate='+idArg(d)+';renderHotspots()">'+d+"</button>").join("")+'<input type="date" value="'+esc(hotDate)+'" onchange="hotDate=this.value;renderHotspots()"></div>';
+  if(!list.length){ h+='<div class="empty"><div class="ic">🔥</div><h3 class="serif">'+esc(hotDate)+' 还没有热点</h3><p>每天 10 点自动抓全平台热点写入，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'hotspot\',null)">手动补一条热点</button></div>'; }
   h+=list.map(hs=>{
     const url=hs.noteUrl||hs.referenceUrl||hs.url||"";
     const dur={day:"预计当天热度",week:"预计约一周",season:"季节性"}[hs.duration]||hs.duration||"";
@@ -379,7 +797,12 @@ function renderHotspots(){
     if(hs.noteTitle||hs.referenceTitle) c+='<p class="orig">代表笔记：'+esc(hs.noteTitle||hs.referenceTitle)+(hs.sourceAccount||hs.noteAccount?" · "+esc(hs.sourceAccount||hs.noteAccount):"")+"</p>";
     c+='<div class="flow"><span class="lk">♥ '+num(hs.refLikes??hs.likes)+'</span><span class="cl">★ '+num(hs.refCollects??hs.collects)+'</span><span class="cm">💬 '+num(hs.refComments??hs.comments)+"</span></div>";
     if(hs.tags) c+='<div class="tags">'+String(hs.tags).split(/\s+/).filter(Boolean).map(x=>'<span class="tag">'+esc(x)+"</span>").join("")+"</div>";
-    c+='<div class="actions">'+(hs.suitable==="suitable"?'<button class="btn redb" onclick="SPACE_ONLY()">⚡ 做成 bot 选题</button>':"")+(url?'<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">代表笔记</a>':"")+'<button class="btn ghost" onclick="SPACE_ONLY()">编辑</button><button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="SPACE_ONLY()">删除</button></div>';
+    c+='<div class="actions">'
+      +(hs.convertedTopicId?'<button class="btn greenb" onclick="goTab(\'topics\')">已转成选题，去选题台</button>'
+        :hs.suitable==="suitable"?'<button class="btn redb" onclick="convertHotspot('+idArg(hs.id)+')">⚡ 做成 bot 选题</button>':"")
+      +(url?'<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">代表笔记</a>':"")
+      +'<button class="btn ghost" onclick="openSimpleEditor(\'hotspot\','+idArg(hs.id)+')">编辑</button>'
+      +'<button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteSimple(\'hotspot\','+idArg(hs.id)+')">删除</button></div>';
     return c+"</div></div></article>";
   }).join("");
   el.innerHTML=h;
@@ -393,9 +816,9 @@ function renderHotTopics(){
   let h='<div class="pagehead"><h2 class="serif"><span class="red">⚡</span> 热点 × bot 选题</h2></div>';
   h+='<p class="sub">每天 10 点把全平台热点转化成 bot 合集选题，共 '+hot.length+" 条"+(com.length?" · 另有评论区切口选题 "+com.length+" 条（在选题台按来源筛选看）":"")+"</p>";
   const cats=[...new Set(hot.map(t=>t.category).filter(Boolean))];
-  if(cats.length) h+='<div class="frow" style="margin:12px 0"><button class="chip'+(hotCat===""?" on":"")+'" onclick="hotCat=\'\';renderHotTopics()">全部分类</button>'+cats.map(c=>'<button class="chip'+(hotCat===c?" redon":"")+'" onclick="hotCat=\''+c+'\';renderHotTopics()">'+c+"</button>").join("")+"</div>";
+  if(cats.length) h+='<div class="frow" style="margin:12px 0"><button class="chip'+(hotCat===""?" on":"")+'" onclick="hotCat=\'\';renderHotTopics()">全部分类</button>'+cats.map(c=>'<button class="chip'+(hotCat===c?" redon":"")+'" onclick="hotCat='+idArg(c)+';renderHotTopics()">'+esc(c)+"</button>").join("")+"</div>";
   const list=hot.filter(t=>!hotCat||t.category===hotCat).sort((a,b)=>flowScore(b)-flowScore(a));
-  if(!list.length) h+='<div class="empty"><div class="ic">⚡</div><h3 class="serif">还没有热点选题</h3><p>先去看今日热点，适合做 bot 的热点会在这里变成合集选题。</p><button class="btn redb" onclick="document.querySelector(\'[data-tab=hotspots]\').click()">先去看今日热点</button></div>';
+  if(!list.length) h+='<div class="empty"><div class="ic">⚡</div><h3 class="serif">还没有热点选题</h3><p>先去看今日热点，适合做 bot 的热点会在这里变成合集选题。</p><button class="btn redb" onclick="goTab(\'hotspots\')">先去看今日热点</button></div>';
   h+=list.map(topicCard).join("");
   el.innerHTML=h;
 }
@@ -405,16 +828,16 @@ let insDate="", insCat="";
 function renderInsights(){
   const el=document.getElementById("page-insights");
   const dates=[...new Set(INSIGHTS.map(i=>i.date).filter(Boolean))].sort().reverse();
-  if(!insDate) insDate=dates[0]||new Date().toISOString().slice(0,10);
+  if(!insDate || (dates.length && !dates.includes(insDate) && !INSIGHTS.some(i=>i.date===insDate))) insDate=dates[0]||new Date().toISOString().slice(0,10);
   const day=INSIGHTS.filter(i=>i.date===insDate);
-  let h='<div class="pagehead"><h2 class="serif"><span style="color:#2F7CF6">💬</span> 评论区洞察</h2><button class="btn" onclick="SPACE_ONLY()">手动补一条</button></div>';
+  let h='<div class="pagehead"><h2 class="serif"><span style="color:#2F7CF6">💬</span> 评论区洞察</h2><button class="btn" onclick="openSimpleEditor(\'insight\',null)">手动补一条</button></div>';
   h+='<p class="sub">每天 10 点看热门笔记评论区在说什么，高赞评论按六类整理成选题切口 · '+esc(insDate)+" 共 "+day.length+" 条</p>";
-  h+='<div class="frow" style="margin:12px 0">'+dates.map(d=>'<button class="chip'+(d===insDate?" on":"")+'" onclick="insDate=\''+d+'\';renderInsights()">'+d+"</button>").join("")+'<input type="date" value="'+esc(insDate)+'" onchange="insDate=this.value;renderInsights()"></div>';
+  h+='<div class="frow" style="margin:12px 0">'+dates.map(d=>'<button class="chip'+(d===insDate?" on":"")+'" onclick="insDate='+idArg(d)+';renderInsights()">'+d+"</button>").join("")+'<input type="date" value="'+esc(insDate)+'" onchange="insDate=this.value;renderInsights()"></div>';
   const summary=[...new Set(day.map(i=>i.discussionSummary).filter(Boolean))];
   if(summary.length) h+='<div class="card"><b>评论区都在说什么</b>'+summary.map(s=>'<p class="theme">'+esc(s)+"</p>").join("")+"</div>";
   h+='<div class="frow"><button class="chip'+(insCat===""?" on":"")+'" onclick="insCat=\'\';renderInsights()">全部</button>'
-    +INSIGHT_CATS.map(c=>'<button class="chip'+(insCat===c[0]?" on":"")+'" onclick="insCat=\''+c[0]+'\';renderInsights()">'+c[0]+"<small>"+day.filter(i=>i.category===c[0]).length+"</small></button>").join("")+"</div>";
-  if(!day.length){ h+='<div class="empty"><div class="ic">💬</div><h3 class="serif">'+esc(insDate)+' 还没有评论洞察</h3><p>每天 10 点自动抓热门笔记评论区写入，也可以手动补一条。</p><button class="btn redb" onclick="SPACE_ONLY()">手动补一条洞察</button></div>'; }
+    +INSIGHT_CATS.map(c=>'<button class="chip'+(insCat===c[0]?" on":"")+'" onclick="insCat='+idArg(c[0])+';renderInsights()">'+c[0]+"<small>"+day.filter(i=>i.category===c[0]).length+"</small></button>").join("")+"</div>";
+  if(!day.length){ h+='<div class="empty"><div class="ic">💬</div><h3 class="serif">'+esc(insDate)+' 还没有评论洞察</h3><p>每天 10 点自动抓热门笔记评论区写入，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'insight\',null)">手动补一条洞察</button></div>'; }
   INSIGHT_CATS.forEach(([name,hint])=>{
     if(insCat&&insCat!==name) return;
     const g=day.filter(i=>i.category===name); if(!g.length) return;
@@ -429,9 +852,10 @@ function renderInsights(){
       if(i.angleDetail) c+='<p class="theme">'+esc(i.angleDetail)+"</p>";
       if(entries.length) c+='<ol class="entries">'+entries.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ol>";
       c+="</div>";
-      c+='<div class="actions">'+(i.convertedTopicId?'<button class="btn greenb" onclick="document.querySelector(\'[data-tab=topics]\').click()">已转成选题，去选题台</button>':'<button class="btn blueb" onclick="SPACE_ONLY()">一键转成选题</button>')
+      c+='<div class="actions">'+(i.convertedTopicId?'<button class="btn greenb" onclick="goTab(\'topics\')">已转成选题，去选题台</button>':'<button class="btn blueb" onclick="convertInsight('+idArg(i.id)+')">一键转成选题</button>')
         +(url?'<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">原笔记</a>':"")
-        +'<button class="btn ghost" onclick="SPACE_ONLY()">编辑</button><button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="SPACE_ONLY()">删除</button></div></article>';
+        +'<button class="btn ghost" onclick="openSimpleEditor(\'insight\','+idArg(i.id)+')">编辑</button>'
+        +'<button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteSimple(\'insight\','+idArg(i.id)+')">删除</button></div></article>';
       return c;
     }).join("");
   });
@@ -456,17 +880,17 @@ function renderReport(){
   const el=document.getElementById("page-report");
   const list=reportTopics();
   let h='<div class="card"><div class="pagehead"><h2 class="serif">bot 选题报告</h2><button class="btn redb" onclick="exportReport()">导出 HTML</button></div>';
-  h+='<p class="sub">选题 '+list.length+" 条 · 热点 "+HOTSPOTS.length+" 条 · 评论洞察 "+INSIGHTS.length+" 条 · 更新于 "+DATA.updatedAt+"</p>";
+  h+='<p class="sub">选题 '+list.length+" 条 · 热点 "+HOTSPOTS.length+" 条 · 评论洞察 "+INSIGHTS.length+" 条 · 更新于 "+fmtUpdated(DATA.updatedAt)+"</p>";
   h+='<div class="frow" style="margin-top:12px"><span class="lab">入库日期</span>'+[["all","全部"],["today","今天"],["7","近7天"],["30","近30天"]].map(o=>'<button class="chip'+(R.date===o[0]?" on":"")+'" onclick="R.date=\''+o[0]+'\';renderReport()">'+o[1]+"</button>").join("")+"</div>";
   h+='<div class="frow"><span class="lab">时间窗口</span>'+[["","全部"],["day","近1天"],["week","近7天"],["month","近30天"],["half","近180天"]].map(o=>'<button class="chip'+(R.win===o[0]?" on":"")+'" onclick="R.win=\''+o[0]+'\';renderReport()">'+o[1]+"</button>").join("")+"</div>";
   h+='<div class="frow"><span class="lab">bot 分类</span><button class="chip'+(R.cat===""?" on":"")+'" onclick="R.cat=\'\';renderReport()">全部</button>'
-    +CATS.map(c=>'<button class="chip'+(R.cat===c[0]?" redon":"")+'" onclick="R.cat=\''+c[0]+'\';renderReport()">'+c[0]+"</button>").join("")+"</div></div>";
+    +CATS.map(c=>'<button class="chip'+(R.cat===c[0]?" redon":"")+'" onclick="R.cat='+idArg(c[0])+';renderReport()">'+c[0]+"</button>").join("")+"</div></div>";
   if(!TOPICS.length&&!HOTSPOTS.length&&!INSIGHTS.length){ h+='<div class="empty"><h3 class="serif">报告还没有内容</h3><p>每天两轮抓取写入后，这里自动生成报告。</p></div>'; el.innerHTML=h; return; }
   if(!list.length) h+='<div class="empty"><h3 class="serif">这个筛选下没有选题</h3><p>换个日期、窗口或分类再看。</p></div>';
   const groups={}; list.forEach(t=>{(groups[t.category||"未分类"]=groups[t.category||"未分类"]||[]).push(t);});
   Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(t=>+t.refLikes||0))-Math.max(...groups[a].map(t=>+t.refLikes||0))).forEach(c=>{
     h+='<div class="grouphead"><b class="serif">'+esc(c)+'</b><span>'+groups[c].length+" 条</span></div>";
-    h+=groups[c].map(t=>topicCard(t).replace("完整详情","在选题台打开")).join("");
+    h+=groups[c].map(topicCard).join("");
   });
   if(HOTSPOTS.length){ h+='<div class="grouphead"><b class="serif">🔥 全平台热点</b><span>'+HOTSPOTS.length+" 条</span></div>";
     h+=HOTSPOTS.map(hs=>'<article class="card"><div class="badges"><span class="badge">'+esc(hs.date||"")+'</span>'+(hs.suitable==="suitable"?'<span class="badge" style="background:#00A8701f;color:#00A870">适合做 bot</span>':hs.suitable==="unsuitable"?'<span class="badge">不适合做 bot</span>':"")+'</div><div class="ttl serif">'+esc(hs.keyword||hs.title||"热点")+"</div>"+(hs.whyHot?'<p class="theme">'+esc(hs.whyHot)+"</p>":"")+"</article>").join(""); }
@@ -485,5 +909,12 @@ window.exportReport = function(){
   toast("报告已生成：包含 "+list.length+" 条选题");
 };
 
-renderTopics(); renderHotspots(); renderHotTopics(); renderInsights(); renderReport();
+/* ---------- 启动：读 data.json 渲染 ---------- */
+renderLockbar();
+loadData().catch(e=>{
+  document.getElementById("headsub").textContent = "数据没加载出来";
+  document.getElementById("page-topics").innerHTML =
+    '<div class="empty"><div class="ic">⚠️</div><h3 class="serif">最新数据没加载出来</h3><p>'+esc(e.message)+'。检查网络后重试；如果一直这样，可能是 data.json 还没同步上去。</p>'
+    + '<button class="btn redb" onclick="refreshData()">重新加载</button></div>';
+});
 </script></body></html>
