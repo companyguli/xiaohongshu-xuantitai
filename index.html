@@ -978,40 +978,27 @@ function renderInsights(){
   el.innerHTML=h;
 }
 
-/* ---------- Tab 5 每日抓取（9点 bot / 10点热点 HTML 文档下载） ---------- */
-let dailyKind="", dailyDate="";
+/* ---------- Tab 5 每日抓取（只显示当天，前一天自动删） ---------- */
 const DAILY_KINDS = [["bot9","09:00","bot 热点抓取","按 bot 分类抓流量好的合集选题"],["hotspot10","10:00","全平台热点抓取","全平台热点 + 热点×bot 选题 + 评论区洞察"]];
 function renderDaily(){
   const el=document.getElementById("page-daily");
-  const docs=[...REPORTS].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(a.time||"").localeCompare(String(b.time||"")));
   const today=new Date().toISOString().slice(0,10);
-  const dates=[...new Set([today,...docs.map(d=>d.date).filter(Boolean)])].sort().reverse();
+  const docs=REPORTS.filter(d=>d.date===today);
   let h='<div class="pagehead"><h2 class="serif"><span class="red">📥</span> 每日抓取</h2></div>';
-  h+='<p class="sub">每天两份 HTML 文档自动归档到这里：9 点 bot 热点抓取，10 点全平台热点抓取。点开就能看，也能下载保存。共 '+docs.length+' 份</p>';
-  h+='<div class="frow" style="margin:12px 0"><button class="chip'+(dailyKind===""?" on":"")+'" onclick="dailyKind=\'\';renderDaily()">全部</button>'
-    +DAILY_KINDS.map(k=>'<button class="chip'+(dailyKind===k[0]?" on":"")+'" onclick="dailyKind=\''+k[0]+'\';renderDaily()">'+k[1]+" "+k[2]+"</button>").join("")
-    +'<input type="date" value="'+esc(dailyDate)+'" onchange="dailyDate=this.value;renderDaily()" title="按日期看">'
-    +(dailyDate?'<button class="chip" onclick="dailyDate=\'\';renderDaily()">清除日期</button>':"")+"</div>";
-  const showDates=dailyDate?[dailyDate]:dates;
-  if(!docs.length) h+='<div class="empty"><div class="ic">📥</div><h3 class="serif">还没有归档文档</h3><p>明天早上 9 点第一份 bot 抓取、10 点第一份热点抓取跑完后，会自动出现在这里。</p></div>';
-  showDates.forEach(date=>{
-    const dayDocs=docs.filter(d=>d.date===date);
-    if(dailyDate&&!dayDocs.length){ h+='<div class="empty"><h3 class="serif">'+esc(date)+' 没有抓取文档</h3><p>换个日期看看。</p></div>'; return; }
-    h+='<div class="grouphead"><b class="serif">'+esc(date)+(date===today?" · 今天":"")+'</b><span>'+dayDocs.length+' / 2 份</span></div>';
-    DAILY_KINDS.forEach(([kind,time,name,desc])=>{
-      if(dailyKind&&dailyKind!==kind) return;
-      const doc=dayDocs.find(d=>d.kind===kind);
-      h+='<article class="card"><div class="badges"><span class="badge">'+time+'</span>'+(doc?'<span class="badge" style="background:#00A8701f;color:#00A870">已生成</span>':'<span class="badge">等待抓取</span>')+'</div>';
-      h+='<div class="ttl serif">'+esc(doc&&doc.title?doc.title:(date+" "+name))+"</div>";
-      h+='<p class="theme">'+desc+(doc&&doc.count!=null?" · 共 "+esc(doc.count)+" 条":"")+(doc&&doc.createdAt?" · 生成于 "+fmtUpdated(doc.createdAt):"")+"</p>";
-      if(doc&&doc.file){
-        h+='<div class="actions"><a class="btn redb" href="'+esc(doc.file)+'" target="_blank" rel="noopener">打开文档</a>'
-          +'<a class="btn" href="'+esc(doc.file)+'" download>下载 HTML</a></div>';
-      } else {
-        h+='<p class="meta2">'+(date===today?"今天这轮还没跑完，抓完自动出现在这里。":"这天没有归档这份文档。")+"</p>";
-      }
-      h+="</article>";
-    });
+  h+='<p class="sub">只显示今天（'+today+'）的两份 HTML：9 点 bot 热点抓取，10 点全平台热点抓取。前一天的会自动删掉，想留就当天下载。</p>';
+  h+='<div class="grouphead"><b class="serif">今天</b><span>'+docs.length+' / 2 份</span></div>';
+  DAILY_KINDS.forEach(([kind,time,name,desc])=>{
+    const doc=docs.find(d=>d.kind===kind);
+    h+='<article class="card"><div class="badges"><span class="badge">'+time+'</span>'+(doc?'<span class="badge" style="background:#0a8a5f1f;color:#0a8a5f">已生成</span>':'<span class="badge">等待抓取</span>')+'</div>';
+    h+='<div class="ttl serif">'+esc(doc&&doc.title?doc.title:(today+" "+name))+"</div>";
+    h+='<p class="theme">'+desc+(doc&&doc.count!=null?" · 共 "+esc(doc.count)+" 条":"")+(doc&&doc.createdAt?" · 生成于 "+fmtUpdated(doc.createdAt):"")+"</p>";
+    if(doc&&doc.file){
+      h+='<div class="actions"><a class="btn redb" href="'+esc(doc.file)+'" target="_blank" rel="noopener">打开文档</a>'
+        +'<a class="btn" href="'+esc(doc.file)+'" download>下载 HTML</a></div>';
+    } else {
+      h+='<p class="meta2">今天这轮还没跑完，抓完自动出现在这里。</p>';
+    }
+    h+="</article>";
   });
   el.innerHTML=h;
 }
