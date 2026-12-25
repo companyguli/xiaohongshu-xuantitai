@@ -345,17 +345,11 @@
    "progress": 0,
    "stage": "排队中，等 lucky 开始抓取",
    "createdAt": "2026-12-25T12:20:04.422Z"
-  },
-  {
-   "id": "smy2ykovs5grlb",
-   "keyword": "勇气语录",
-   "status": "pending",
-   "progress": 0,
-   "stage": "排队中，等 lucky 开始抓取",
-   "createdAt": "2026-12-25T12:20:14.930Z"
   }
  ],
  "searchDocs": [],
- "deletedIds": [],
- "updatedAt": "2026-12-25T12:20:14.930Z"
+ "deletedIds": [
+  "smy2ykovs5grlb"
+ ],
+ "updatedAt": "2026-12-25T12:20:27.418Z"
 }
