@@ -153,7 +153,6 @@ input[type=date]{border:1px solid var(--border);background:var(--card);color:var
 <section class="tabpage" id="page-hottopics"></section>
 <section class="tabpage" id="page-insights"></section>
 <section class="tabpage" id="page-daily"></section>
-<section class="tabpage" id="page-search"></section>
 </div>
 <button class="fab" id="fab">＋ 新建合集选题</button>
 <div class="mask" id="mask"></div>
@@ -350,7 +349,7 @@ function renderLockbar(){
   }
 }
 (function renderTabs(){
-  const tabs = [["topics","选题台"],["hotspots","🔥 今日热点"],["hottopics","⚡ 热点选题"],["insights","💬 评论洞察"],["daily","📥 每日抓取"],["search","🔍 自助抓取"]];
+  const tabs = [["topics","选题台"],["hotspots","🔥 今日热点"],["hottopics","⚡ 热点选题"],["insights","💬 评论洞察"],["daily","📥 每日抓取"]];
   document.getElementById("tabs").innerHTML = tabs.map(([k,n],i)=>'<button data-tab="'+k+'" class="'+(i===0?"on":"")+'">'+n+"</button>").join("");
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
     document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
