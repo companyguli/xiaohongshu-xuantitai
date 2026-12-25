@@ -16,7 +16,7 @@ h1{font-size:28px;font-weight:700;letter-spacing:.02em}
 .lockbar .sp{margin-left:auto}
 #savestate{color:var(--gray);font-size:12px}
 .tabs{display:flex;background:var(--muted);border:1px solid var(--border);border-radius:16px;padding:4px;margin:14px 0 18px;position:sticky;top:10px;z-index:30;box-shadow:var(--shadow)}
-.tabs button{flex:1;border:0;background:transparent;color:var(--gray);font-size:13px;padding:9px 2px;border-radius:12px;cursor:pointer;white-space:nowrap;transition:all .15s}
+.tabs button{flex:1;border:0;background:transparent;color:var(--gray);font-size:12.5px;padding:9px 2px;border-radius:12px;cursor:pointer;white-space:nowrap;transition:all .15s}
 .tabs button.on{background:var(--card);color:var(--text);font-weight:700;box-shadow:0 1px 6px rgba(60,40,20,.10)}
 .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
 .panel{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:6px 16px 14px;margin-bottom:14px;box-shadow:var(--shadow)}
@@ -86,6 +86,8 @@ select{border:1px solid var(--border);background:var(--card);color:var(--text);b
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 0}
 .tag{font-size:11px;background:transparent;border:1px solid var(--border);color:var(--gray);border-radius:999px;padding:2px 8px}
 .meta2{font-size:12px;color:var(--gray);line-height:1.7;margin-top:8px}
+.pbar{height:8px;background:var(--muted);border-radius:999px;overflow:hidden;margin:10px 0 6px}.pbar i{display:block;height:100%;background:var(--red);border-radius:999px;transition:width .4s}
+.searchrow2{display:flex;gap:8px}.searchrow2 input{flex:1;border:1px solid var(--border);background:var(--muted);color:var(--text);border-radius:999px;padding:12px 18px;font-size:15px;min-width:0;outline:none}.searchrow2 input:focus{border-color:var(--red);background:var(--card)}
 .moreinfo{margin-top:10px}.moreinfo summary{cursor:pointer;color:var(--gray);font-size:12px;list-style:none}.moreinfo summary::-webkit-details-marker{display:none}.moreinfo summary::after{content:" ▾"}.moreinfo[open ] summary::after{content:" ▴"}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);align-items:center}
 .btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:8px 15px;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
@@ -151,6 +153,7 @@ input[type=date]{border:1px solid var(--border);background:var(--card);color:var
 <section class="tabpage" id="page-hottopics"></section>
 <section class="tabpage" id="page-insights"></section>
 <section class="tabpage" id="page-daily"></section>
+<section class="tabpage" id="page-search"></section>
 </div>
 <button class="fab" id="fab">＋ 新建合集选题</button>
 <div class="mask" id="mask"></div>
@@ -160,18 +163,18 @@ input[type=date]{border:1px solid var(--border);background:var(--card);color:var
 /* ---------- 真动态数据层：GitHub data.json 是唯一数据源 ---------- */
 const GH = {owner:"companyguli", repo:"xiaohongshu-xuantitai", branch:"main", path:"data.json"};
 const TOKEN_KEY = "xuantitai_gh_token";
-let DATA = {topics:[], hotspots:[], insights:[], reports:[], deletedIds:[], updatedAt:""};
-let TOPICS = [], HOTSPOTS = [], INSIGHTS = [], REPORTS = [];
+let DATA = {topics:[], hotspots:[], insights:[], reports:[], searchRequests:[], searchDocs:[], deletedIds:[], updatedAt:""};
+let TOPICS = [], HOTSPOTS = [], INSIGHTS = [], REPORTS = [], SEARCH_REQS = [], SEARCH_DOCS = [];
 let loaded = false, saving = false;
 const getToken = () => { try{ return localStorage.getItem(TOKEN_KEY)||""; }catch(e){ return ""; } };
 const unlocked = () => !!getToken();
 function normalize(d){
   d = d && typeof d==="object" ? d : {};
   return {topics:Array.isArray(d.topics)?d.topics:[], hotspots:Array.isArray(d.hotspots)?d.hotspots:[],
-          insights:Array.isArray(d.insights)?d.insights:[], reports:Array.isArray(d.reports)?d.reports:[], deletedIds:Array.isArray(d.deletedIds)?d.deletedIds:[],
+          insights:Array.isArray(d.insights)?d.insights:[], reports:Array.isArray(d.reports)?d.reports:[], searchRequests:Array.isArray(d.searchRequests)?d.searchRequests:[], searchDocs:Array.isArray(d.searchDocs)?d.searchDocs:[], deletedIds:Array.isArray(d.deletedIds)?d.deletedIds:[],
           updatedAt:d.updatedAt||""};
 }
-function syncArrays(){ TOPICS = DATA.topics; HOTSPOTS = DATA.hotspots; INSIGHTS = DATA.insights; REPORTS = DATA.reports; }
+function syncArrays(){ TOPICS = DATA.topics; HOTSPOTS = DATA.hotspots; INSIGHTS = DATA.insights; REPORTS = DATA.reports; SEARCH_REQS = DATA.searchRequests; SEARCH_DOCS = DATA.searchDocs; }
 const sameId = (a,b) => String(a)===String(b);
 const idArg = id => "'" + String(id).replace(/\\/g,"\\\\").replace(/'/g,"\\'") + "'";
 const newId = prefix => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -347,7 +350,7 @@ function renderLockbar(){
   }
 }
 (function renderTabs(){
-  const tabs = [["topics","选题台"],["hotspots","🔥 今日热点"],["hottopics","⚡ 热点选题"],["insights","💬 评论洞察"],["daily","📥 每日抓取"]];
+  const tabs = [["topics","选题台"],["hotspots","🔥 今日热点"],["hottopics","⚡ 热点选题"],["insights","💬 评论洞察"],["daily","📥 每日抓取"],["search","🔍 自助抓取"]];
   document.getElementById("tabs").innerHTML = tabs.map(([k,n],i)=>'<button data-tab="'+k+'" class="'+(i===0?"on":"")+'">'+n+"</button>").join("");
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
     document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
@@ -358,7 +361,7 @@ function renderLockbar(){
 })();
 function renderAll(){
   renderHeader(); renderLockbar();
-  renderTopics(); renderHotspots(); renderHotTopics(); renderInsights(); renderDaily();
+  renderTopics(); renderHotspots(); renderHotTopics(); renderInsights(); renderDaily(); renderSearch();
 }
 window.goTab = function(k){ const b=document.querySelector('[data-tab="'+k+'"]'); if(b) b.click(); };
 
@@ -1002,6 +1005,72 @@ function renderDaily(){
   });
   el.innerHTML=h;
 }
+
+
+/* ---------- Tab 6 自助搜索抓取 ---------- */
+window.submitSearch = function(){
+  const input=document.getElementById("search-kw");
+  const kw=(input?input.value:"").trim();
+  if(!kw){ toast("先输入要抓取的词"); return; }
+  if(SEARCH_REQS.some(r=>r.keyword===kw&&(r.status==="pending"||r.status==="running"))){ toast("这个词正在抓，等它完成"); return; }
+  requireUnlock(async ()=>{
+    const id=newId("s");
+    const ok=await saveData(draft=>{
+      draft.searchRequests=[...(draft.searchRequests||[]),{id,keyword:kw,status:"pending",progress:0,stage:"排队中，等 lucky 开始抓取",createdAt:new Date().toISOString()}];
+    },"已提交「"+kw+"」，lucky 马上开始抓");
+    if(ok) goTab("search");
+  });
+};
+window.deleteSearchItem = function(kind,id){
+  requireUnlock(async ()=>{
+    if(!confirm("确定删除这条吗？下载好的文件不受影响。")) return;
+    await saveData(draft=>{
+      if(kind==="doc") draft.searchDocs=(draft.searchDocs||[]).filter(x=>!sameId(x.id,id));
+      else draft.searchRequests=(draft.searchRequests||[]).filter(x=>!sameId(x.id,id));
+      tombstone(draft,id);
+    },"已删除");
+  });
+};
+function renderSearch(){
+  const el=document.getElementById("page-search"); if(!el) return;
+  const reqs=[...SEARCH_REQS].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+  const docs=[...SEARCH_DOCS].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+  let h='<div class="pagehead"><h2 class="serif"><span class="red">🔍</span> 自助搜索抓取</h2></div>';
+  h+='<p class="sub">输入一个词点提交，lucky 就去小红书搜这个词，用右上角筛选「最多点赞」，按一周 / 一个月 / 三个月 / 半年各抓点赞最高的 8 篇，做成 HTML 报告发回这里。抓取要几分钟，进度会显示在下面。</p>';
+  h+='<div class="panel" style="padding-top:16px"><div class="searchrow2"><input id="search-kw" placeholder="输入要抓取的词，比如：议论文写作" onkeydown="if(event.key===\'Enter\')submitSearch()"><button class="btn redb" onclick="submitSearch()">提交抓取</button></div>'
+    +(unlocked()?"":'<p class="meta2">提交前需要先解锁编辑（顶部解锁按钮），这样请求才能发给 lucky。</p>')+"</div>";
+  const active=reqs.filter(r=>r.status==="pending"||r.status==="running");
+  if(active.length){
+    h+='<div class="grouphead"><b class="serif">正在抓取</b><span>'+active.length+' 个任务</span></div>';
+    h+=active.map(r=>{
+      const pct=Math.max(0,Math.min(100,+r.progress||0));
+      return '<article class="card"><div class="ttl serif">「'+esc(r.keyword)+'」</div>'
+        +'<div class="pbar"><i style="width:'+pct+'%"></i></div>'
+        +'<p class="meta2">'+esc(r.stage||"抓取中")+' · '+pct+'% · 提交于 '+fmtUpdated(r.createdAt)+'</p>'
+        +'<div class="actions"><button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteSearchItem(\'req\','+idArg(r.id)+')">取消并删除</button></div></article>';
+    }).join("");
+  }
+  const failed=reqs.filter(r=>r.status==="failed");
+  if(failed.length){
+    h+='<div class="grouphead"><b class="serif">抓取失败</b><span>'+failed.length+' 个</span></div>';
+    h+=failed.map(r=>'<article class="card"><div class="ttl serif">「'+esc(r.keyword)+'」</div><p class="theme">'+esc(r.stage||"失败原因未记录")+'</p>'
+      +'<div class="actions"><button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteSearchItem(\'req\','+idArg(r.id)+')">删除</button></div></article>').join("");
+  }
+  h+='<div class="grouphead"><b class="serif">抓取报告</b><span>'+docs.length+' 份</span></div>';
+  if(!docs.length) h+='<div class="empty"><div class="ic">🔍</div><h3 class="serif">还没有抓取报告</h3><p>在上面输入一个词提交，第一份报告抓完会出现在这里。</p></div>';
+  h+=docs.map(d=>'<article class="card"><div class="badges"><span class="badge">'+esc(d.date||"")+'</span>'+(d.count!=null?'<span class="badge">'+esc(d.count)+' 篇</span>':"")+'</div>'
+    +'<div class="ttl serif">「'+esc(d.keyword)+'」抓取报告</div>'
+    +'<p class="theme">一周 / 一个月 / 三个月 / 半年各 8 篇，含标题、首图、笔记图、正文、评论区、主题、为什么爆和可复用思考路径。</p>'
+    +'<div class="actions"><a class="btn redb" href="'+esc(d.file)+'" target="_blank" rel="noopener">打开报告</a>'
+    +'<a class="btn" href="'+esc(d.file)+'" download>下载 HTML</a>'
+    +'<button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteSearchItem(\'doc\','+idArg(d.id)+')">删除</button></div></article>').join("");
+  el.innerHTML=h;
+}
+setInterval(()=>{
+  const active=SEARCH_REQS.some(r=>r.status==="pending"||r.status==="running");
+  const onSearch=document.getElementById("page-search")?.classList.contains("on");
+  if(active&&onSearch&&!saving) loadData().catch(()=>{});
+},15000);
 
 /* ---------- 启动：读 data.json 渲染 ---------- */
 renderLockbar();
