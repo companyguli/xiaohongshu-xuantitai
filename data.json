@@ -341,16 +341,25 @@
   {
    "id": "smy2ykfant2hzu",
    "keyword": "勇气语录",
-   "status": "running",
-   "progress": 5,
-   "stage": "开始抓取：打开小红书搜索「勇气语录」",
+   "status": "done",
+   "progress": 100,
+   "stage": "抓取完成，报告已生成",
    "createdAt": "2026-12-25T12:20:04.422Z",
-   "updatedAt": "2026-12-25T20:28:20+08:00"
+   "updatedAt": "2026-12-25T20:37:15+08:00"
   }
  ],
- "searchDocs": [],
+ "searchDocs": [
+  {
+   "id": "smy2ykfant2hzu",
+   "keyword": "勇气语录",
+   "file": "reports/search-smy2ykfant2hzu.html",
+   "date": "2026-12-25",
+   "count": 32,
+   "createdAt": "2026-12-25T20:37:15+08:00"
+  }
+ ],
  "deletedIds": [
   "smy2ykovs5grlb"
  ],
- "updatedAt": "2026-12-25T20:28:20+08:00"
+ "updatedAt": "2026-12-25T20:37:15+08:00"
 }
