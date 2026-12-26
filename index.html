@@ -332,7 +332,7 @@ function renderHeader(){
   let extra = "未来 7 天计划 "+soon+" 条";
   if(overdue) extra += " · 逾期 "+overdue+" 条";
   if(pub.length) extra += " · 已发布累计赞藏 "+num(pubFlow);
-  document.getElementById("headsub").textContent = "每天两轮自动写入：早上按 bot 分类抓流量好的合集，10 点抓全平台热点、热点×bot 选题和评论区洞察。共 "+TOPICS.length+" 条 · "+withFlow+" 条带对标流量 · "+extra;
+  document.getElementById("headsub").textContent = "每天两轮自动写入：早上按 bot 分类抓流量好的合集，9 点半抓全平台热点、热点×bot 选题和评论区洞察。共 "+TOPICS.length+" 条 · "+withFlow+" 条带对标流量 · "+extra;
   document.getElementById("syncnote").textContent = "真动态网页 · 数据源 GitHub data.json · 更新于 "+fmtUpdated(DATA.updatedAt)+" · 选题 "+TOPICS.length+" 条 · 热点 "+HOTSPOTS.length+" 条 · 评论洞察 "+INSIGHTS.length+" 条";
 }
 function renderLockbar(){
@@ -875,7 +875,7 @@ function filteredTopics(){
 window.renderList = function(){
   const el=document.getElementById("topiclist"); if(!el) return;
   const ts=filteredTopics();
-  if(!TOPICS.length){ el.innerHTML='<div class="empty"><div class="ic">✦</div><h3 class="serif">还没有选题</h3><p>每天早上按 bot 分类抓流量好的合集自动写入，10 点再补热点选题和评论切口。也可以解锁后自己新建。</p><div class="chips" style="justify-content:center">'+CATS.slice(0,8).map(c=>'<button class="chip" onclick="openEditor(null,{category:'+idArg(c[0])+'})">'+c[0]+"</button>").join("")+'</div><div class="actions" style="justify-content:center"><button class="btn redb" onclick="openEditor(null)">＋ 新建合集选题</button></div></div>'; return; }
+  if(!TOPICS.length){ el.innerHTML='<div class="empty"><div class="ic">✦</div><h3 class="serif">还没有选题</h3><p>每天早上按 bot 分类抓流量好的合集自动写入，9 点半再补热点选题和评论切口。也可以解锁后自己新建。</p><div class="chips" style="justify-content:center">'+CATS.slice(0,8).map(c=>'<button class="chip" onclick="openEditor(null,{category:'+idArg(c[0])+'})">'+c[0]+"</button>").join("")+'</div><div class="actions" style="justify-content:center"><button class="btn redb" onclick="openEditor(null)">＋ 新建合集选题</button></div></div>'; return; }
   if(!ts.length){ el.innerHTML='<div class="empty"><h3 class="serif">这个筛选下还没有选题</h3><p>换个分类、状态、窗口或来源再看。</p><button class="btn redb" onclick="F.cat=\'\';F.status=\'\';F.win=\'\';F.src=\'\';F.q=\'\';F.date=\'all\';F.dateExact=\'\';renderTopics()">清除筛选，看全部</button></div>'; return; }
   if(!F.group){ el.innerHTML=batchBar("topics")+ts.map(t=>topicCard(t,"topics")).join(""); return; }
   const groups={}; ts.forEach(t=>{ (groups[t.category||"未分类"]=groups[t.category||"未分类"]||[]).push(t); });
@@ -897,10 +897,10 @@ function renderHotspots(){
   const list=HOTSPOTS.filter(h=>h.date===hotDate).sort((a,b)=>(+a.rank||99)-(+b.rank||99));
   const fit=list.filter(h=>h.suitable==="suitable").length;
   let h='<div class="pagehead"><h2 class="serif"><span class="red">🔥</span> 全平台热点</h2><button class="btn" onclick="openSimpleEditor(\'hotspot\',null)">手动补一条</button></div>';
-  h+='<p class="sub">每天 10 点自动抓取写入 · '+esc(hotDate)+" 共 "+list.length+" 条 · "+fit+" 条适合做 bot</p>";
+  h+='<p class="sub">每天 9 点半自动抓取写入 · '+esc(hotDate)+" 共 "+list.length+" 条 · "+fit+" 条适合做 bot</p>";
   h+='<div class="frow" style="margin:12px 0">'+dates.map(d=>'<button class="chip'+(d===hotDate?" on":"")+'" onclick="hotDate='+idArg(d)+';renderHotspots()">'+d+"</button>").join("")+'<input type="date" value="'+esc(hotDate)+'" onchange="hotDate=this.value;renderHotspots()"></div>';
   h+=batchBar("hotspots");
-  if(!list.length){ h+='<div class="empty"><div class="ic">🔥</div><h3 class="serif">'+esc(hotDate)+' 还没有热点</h3><p>每天 10 点自动抓全平台热点写入，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'hotspot\',null)">手动补一条热点</button></div>'; }
+  if(!list.length){ h+='<div class="empty"><div class="ic">🔥</div><h3 class="serif">'+esc(hotDate)+' 还没有热点</h3><p>每天 9 点半自动抓全平台热点写入，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'hotspot\',null)">手动补一条热点</button></div>'; }
   h+=list.map(hs=>{
     const url=hs.noteUrl||hs.referenceUrl||hs.url||"";
     const dur={day:"预计当天热度",week:"预计约一周",season:"季节性"}[hs.duration]||hs.duration||"";
@@ -929,7 +929,7 @@ function renderHotTopics(){
   const el=document.getElementById("page-hottopics");
   const hot=TOPICS.filter(t=>t.sourceType==="hotspot"), com=TOPICS.filter(t=>t.sourceType==="comment");
   let h='<div class="pagehead"><h2 class="serif"><span class="red">⚡</span> 热点 × bot 选题</h2></div>';
-  h+='<p class="sub">每天 10 点把全平台热点转化成 bot 合集选题，共 '+hot.length+" 条"+(com.length?" · 另有评论区切口选题 "+com.length+" 条（在选题台按来源筛选看）":"")+"</p>";
+  h+='<p class="sub">每天 9 点半把全平台热点转化成 bot 合集选题，共 '+hot.length+" 条"+(com.length?" · 另有评论区切口选题 "+com.length+" 条（在选题台按来源筛选看）":"")+"</p>";
   const cats=[...new Set(hot.map(t=>t.category).filter(Boolean))];
   if(cats.length) h+='<div class="frow" style="margin:12px 0"><button class="chip'+(hotCat===""?" on":"")+'" onclick="hotCat=\'\';renderHotTopics()">全部分类</button>'+cats.map(c=>'<button class="chip'+(hotCat===c?" redon":"")+'" onclick="hotCat='+idArg(c)+';renderHotTopics()">'+esc(c)+"</button>").join("")+"</div>";
   const list=hot.filter(t=>!hotCat||t.category===hotCat).sort((a,b)=>flowScore(b)-flowScore(a));
@@ -947,14 +947,14 @@ function renderInsights(){
   if(!insDate || (dates.length && !dates.includes(insDate) && !INSIGHTS.some(i=>i.date===insDate))) insDate=dates[0]||new Date().toISOString().slice(0,10);
   const day=INSIGHTS.filter(i=>i.date===insDate);
   let h='<div class="pagehead"><h2 class="serif"><span style="color:#2F7CF6">💬</span> 评论区洞察</h2><button class="btn" onclick="openSimpleEditor(\'insight\',null)">手动补一条</button></div>';
-  h+='<p class="sub">每天 10 点看热门笔记评论区在说什么，高赞评论按六类整理成选题切口 · '+esc(insDate)+" 共 "+day.length+" 条</p>";
+  h+='<p class="sub">每天 9 点半看热门笔记评论区在说什么，高赞评论按六类整理成选题切口 · '+esc(insDate)+" 共 "+day.length+" 条</p>";
   h+='<div class="frow" style="margin:12px 0">'+dates.map(d=>'<button class="chip'+(d===insDate?" on":"")+'" onclick="insDate='+idArg(d)+';renderInsights()">'+d+"</button>").join("")+'<input type="date" value="'+esc(insDate)+'" onchange="insDate=this.value;renderInsights()"></div>';
   const summary=[...new Set(day.map(i=>i.discussionSummary).filter(Boolean))];
   if(summary.length) h+='<div class="card"><b>评论区都在说什么</b>'+summary.map(s=>'<p class="theme">'+esc(s)+"</p>").join("")+"</div>";
   h+='<div class="frow"><button class="chip'+(insCat===""?" on":"")+'" onclick="insCat=\'\';renderInsights()">全部</button>'
     +INSIGHT_CATS.map(c=>'<button class="chip'+(insCat===c[0]?" on":"")+'" onclick="insCat='+idArg(c[0])+';renderInsights()">'+c[0]+"<small>"+day.filter(i=>i.category===c[0]).length+"</small></button>").join("")+"</div>";
   h+=batchBar("insights");
-  if(!day.length){ h+='<div class="empty"><div class="ic">💬</div><h3 class="serif">'+esc(insDate)+' 还没有评论洞察</h3><p>每天 10 点自动抓热门笔记评论区写入，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'insight\',null)">手动补一条洞察</button></div>'; }
+  if(!day.length){ h+='<div class="empty"><div class="ic">💬</div><h3 class="serif">'+esc(insDate)+' 还没有评论洞察</h3><p>每天 9 点半自动抓热门笔记评论区写入，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'insight\',null)">手动补一条洞察</button></div>'; }
   INSIGHT_CATS.forEach(([name,hint])=>{
     if(insCat&&insCat!==name) return;
     const g=day.filter(i=>i.category===name); if(!g.length) return;
@@ -980,13 +980,13 @@ function renderInsights(){
 }
 
 /* ---------- Tab 5 每日抓取（只显示当天，前一天自动删） ---------- */
-const DAILY_KINDS = [["bot9","09:00","bot 热点抓取","按 bot 分类抓流量好的合集选题"],["hotspot10","10:00","全平台热点抓取","全平台热点 + 热点×bot 选题 + 评论区洞察"]];
+const DAILY_KINDS = [["bot9","09:00","bot 热点抓取","按 bot 分类抓流量好的合集选题"],["hotspot10","09:30","全平台热点抓取","全平台热点 + 热点×bot 选题 + 评论区洞察"]];
 function renderDaily(){
   const el=document.getElementById("page-daily");
   const today=new Date().toISOString().slice(0,10);
   const docs=REPORTS.filter(d=>d.date===today);
   let h='<div class="pagehead"><h2 class="serif"><span class="red">📥</span> 每日抓取</h2></div>';
-  h+='<p class="sub">只显示今天（'+today+'）的两份 HTML：9 点 bot 热点抓取，10 点全平台热点抓取。前一天的会自动删掉，想留就当天下载。</p>';
+  h+='<p class="sub">只显示今天（'+today+'）的两份 HTML：9 点 bot 热点抓取，9 点半全平台热点抓取。前一天的会自动删掉，想留就当天下载。</p>';
   h+='<div class="grouphead"><b class="serif">今天</b><span>'+docs.length+' / 2 份</span></div>';
   DAILY_KINDS.forEach(([kind,time,name,desc])=>{
     const doc=docs.find(d=>d.kind===kind);
