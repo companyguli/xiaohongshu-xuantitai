@@ -1468,48 +1468,6 @@
    "verified": true,
    "whyNow": "年末真实经历共鸣",
    "windowTag": "day"
-  },
-  {
-   "angle": "",
-   "bodyCopy": "",
-   "category": "文案语录bot",
-   "checklist": "",
-   "collectionStructure": "",
-   "collects": null,
-   "commentCategory": "",
-   "comments": null,
-   "coverType": "",
-   "createdAt": "2026-12-26T07:28:36.549Z",
-   "entries": "",
-   "followersGained": null,
-   "id": "36",
-   "imageCount": null,
-   "imageUrls": [],
-   "likes": null,
-   "linkedHotspot": "",
-   "notes": "2026-12-26 双向同步验证临时条目，验证后删除",
-   "originalTitle": "",
-   "plannedDate": null,
-   "priority": "normal",
-   "refCollects": null,
-   "refComments": null,
-   "refLikes": null,
-   "referenceUrl": null,
-   "reviewNote": "",
-   "seasonTag": "",
-   "sourceAccount": "",
-   "sourceTier": "",
-   "sourceType": "category",
-   "status": "doing",
-   "tags": "",
-   "themeSummary": "",
-   "title": "【同步测试勿用】双向同步验证",
-   "titleTemplate": "",
-   "trafficReason": "",
-   "updatedAt": "2026-12-26T07:39:01.000Z",
-   "verified": false,
-   "whyNow": "",
-   "windowTag": ""
   }
  ],
  "hotspots": [
@@ -2005,7 +1963,8 @@
  ],
  "deletedIds": [
   "smy2ykovs5grlb",
-  "smy2ykfant2hzu"
+  "smy2ykfant2hzu",
+  "36"
  ],
- "updatedAt": "2026-12-26T15:39:02+08:00"
+ "updatedAt": "2026-12-26T15:41:33+08:00"
 }
