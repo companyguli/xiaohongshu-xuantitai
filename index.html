@@ -702,7 +702,7 @@ const SIMPLE_SPECS = {
     ["suitable","适合做 bot","select",[["suitable","适合"],["unsuitable","不适合"],["","未判断"]]],
     ["suitableReason","bot 切入理由","textarea"],["noteTitle","代表笔记标题","text"],
     ["noteUrl","代表笔记链接","text"],["sourceAccount","代表笔记账号","text"],
-    ["refLikes","代表笔记点赞","number"],["refCollects","代表笔记收藏","number"],["refComments","代表笔记评论","number"],
+    ["noteLikes","代表笔记点赞","number"],["noteCollects","代表笔记收藏","number"],["noteComments","代表笔记评论","number"],
     ["tags","内容标签","text"]]},
   insight:{title:"评论洞察", key:"insights", prefix:"web-ins-", fields:[
     ["commentContent","高赞评论内容 *","textarea"],["commentAuthor","评论作者","text"],
@@ -781,8 +781,8 @@ window.convertHotspot = function(id){
         linkedHotspot:hs.keyword||"", whyNow:hs.suitableReason||"", angle:hs.suitableReason||"",
         themeSummary:hs.whyHot||"", bodyCopy:"", entries:"", tags:hs.tags||"", imageUrls:[],
         referenceUrl:hs.noteUrl||hs.referenceUrl||"", sourceAccount:hs.sourceAccount||"",
-        refLikes:hs.refLikes??hs.likes??null, refCollects:hs.refCollects??hs.collects??null,
-        refComments:hs.refComments??hs.comments??null, windowTag:"day", priority:"high",
+        refLikes:hs.noteLikes??hs.refLikes??null, refCollects:hs.noteCollects??hs.refCollects??null,
+        refComments:hs.noteComments??hs.refComments??null, windowTag:"day", priority:"high",
         seasonTag:"", plannedDate:null, coverType:"", imageCount:null, titleTemplate:"",
         commentCategory:"", notes:"由热点「"+(hs.keyword||"")+"」一键转成，标题和条目记得再改成自己的。",
         checklist:"[]", verified:false, sourceTier:"", collectionStructure:"", trafficReason:hs.whyHot||"",
@@ -934,7 +934,7 @@ function renderHotspots(){
     if(hs.whyHot) c+='<p class="theme">为什么火：'+esc(hs.whyHot)+"</p>";
     if(hs.suitableReason) c+='<p class="theme">bot 切入：'+esc(hs.suitableReason)+"</p>";
     if(hs.noteTitle||hs.referenceTitle) c+='<p class="orig">代表笔记：'+esc(hs.noteTitle||hs.referenceTitle)+(hs.sourceAccount||hs.noteAccount?" · "+esc(hs.sourceAccount||hs.noteAccount):"")+"</p>";
-    c+='<div class="flow"><span class="lk">♥ '+num(hs.refLikes??hs.likes)+'</span><span class="cl">★ '+num(hs.refCollects??hs.collects)+'</span><span class="cm">💬 '+num(hs.refComments??hs.comments)+"</span></div>";
+    c+='<div class="flow"><span class="lk">♥ '+num(hs.noteLikes??hs.refLikes)+'</span><span class="cl">★ '+num(hs.noteCollects??hs.refCollects)+'</span><span class="cm">💬 '+num(hs.noteComments??hs.refComments)+"</span></div>";
     if(hs.tags) c+='<div class="tags">'+String(hs.tags).split(/\s+/).filter(Boolean).map(x=>'<span class="tag">'+esc(x)+"</span>").join("")+"</div>";
     c+='<div class="actions">'
       +(hs.convertedTopicId?'<button class="btn greenb" onclick="goTab(\'topics\')">已转成选题，去选题台</button>'
