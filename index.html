@@ -185,6 +185,7 @@ function fmtUpdated(v){
   return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
 }
 let toastTimer;
+function todayStr(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }catch(e){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); } }
 function toast(msg, ms){ const el=document.getElementById("toast"); el.textContent=msg; el.style.display="block";
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none", ms||3200); }
 function setSaveState(state){
@@ -356,8 +357,8 @@ function renderHeader(){
   let extra = "未来 7 天计划 "+soon+" 条";
   if(overdue) extra += " · 逾期 "+overdue+" 条";
   if(pub.length) extra += " · 已发布累计赞藏 "+num(pubFlow);
-  document.getElementById("headsub").textContent = "每天两轮自动写入：早上按 bot 分类抓流量好的合集，9 点半抓全平台热点、热点×bot 选题和评论区洞察。共 "+TOPICS.length+" 条 · "+withFlow+" 条带对标流量 · "+extra;
-  document.getElementById("syncnote").textContent = "真动态网页 · 数据源 GitHub data.json · 更新于 "+fmtUpdated(DATA.updatedAt)+" · 选题 "+TOPICS.length+" 条 · 热点 "+HOTSPOTS.length+" 条 · 评论洞察 "+INSIGHTS.length+" 条";
+  document.getElementById("headsub").textContent = "每天自动写入：9:00 按 bot 分类抓流量好的合集，09:30 抓全平台热点、热点×bot 选题和评论区洞察，官方热搜每日抓取，每日抓取可下载两轮 HTML。共 "+TOPICS.length+" 条 · "+withFlow+" 条带对标流量 · "+extra;
+  document.getElementById("syncnote").textContent = "真动态网页 · 数据源 GitHub data.json · 更新于 "+fmtUpdated(DATA.updatedAt)+" · 选题 "+TOPICS.length+" 条 · 热点 "+HOTSPOTS.length+" 条 · 评论洞察 "+INSIGHTS.length+" 条 · 官方热搜 "+HOTSEARCH.length+" 条 · 每日抓取 "+REPORTS.length+" 份";
 }
 function renderLockbar(){
   const el = document.getElementById("lockbar");
@@ -372,7 +373,7 @@ function renderLockbar(){
   }
 }
 (function renderTabs(){
-  const tabs = [["topics","选题台"],["hotspots","🔥 今日热点"],["hottopics","⚡ 热点选题"],["insights","💬 评论洞察"],["daily","📥 每日抓取"],["hotsearch","🔥 官方热搜"]];
+  const tabs = [["topics","选题台"],["hotspots","今日热点"],["hottopics","热点选题"],["insights","评论洞察"],["hotsearch","🔥 官方热搜"],["daily","每日抓取"]];
   document.getElementById("tabs").innerHTML = tabs.map(([k,n],i)=>'<button data-tab="'+k+'" class="'+(i===0?"on":"")+'">'+n+"</button>").join("");
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
     document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
@@ -411,9 +412,11 @@ function checklistArr(t){
 }
 function topicCard(t,page){
   const imgs = (t.imageUrls||[]).filter(Boolean);
-  const cover = imgs.length ? '<img class="cover" src="'+esc(imgs[0])+'" onerror="this.outerHTML=\'<div class=coverph>图片失效</div>\'">'
-                             : '<div class="coverph">图片未抓到</div>';
   const url = t.referenceUrl||"";
+  const coverInner = imgs.length ? '<img class="cover" src="'+esc(imgs[0])+'" onerror="this.outerHTML=\'<div class=coverph>图片失效</div>\'">'
+                             : '<div class="coverph">图片未抓到</div>';
+  const cover = url ? '<a href="'+esc(url)+'" target="_blank" rel="noopener" title="打开原笔记">'+coverInner+'</a>'
+                    : '<span onclick="openDetail('+idArg(t.id)+')" style="cursor:pointer">'+coverInner+'</span>';
   const chk = checklistArr(t), chkDone = chk.filter(i=>i&&i.done).length;
   const entries = String(t.entries||"").split(/[、\n]/).filter(Boolean);
   const next = STATUS[STATUS.findIndex(s=>s[0]===t.status)+1];
@@ -441,7 +444,8 @@ function topicCard(t,page){
   if(t.status==="published") h += '<button class="btn" style="background:#00A870;color:#fff;border-color:#00A870" onclick="openEditor('+idArg(t.id)+')">填数据复盘</button>';
   else if(next) h += '<button class="btn" style="background:'+next[2]+';color:#fff;border-color:'+next[2]+'" onclick="setStatus('+idArg(t.id)+','+idArg(next[0])+')">推进到'+next[1]+"</button>";
   if(url) h += '<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">原笔记</a>';
-  h += '<button class="btn ghost" style="margin-left:auto" onclick="openEditor('+idArg(t.id)+')">编辑</button></div></article>';
+  h += '<button class="btn ghost" style="margin-left:auto" onclick="openEditor('+idArg(t.id)+')">编辑</button>'
+     + '<button class="btn ghost" style="color:var(--red)" onclick="deleteTopic('+idArg(t.id)+')">删除</button></div></article>';
   return h;
 }
 window.openDetail = function(id){
@@ -449,9 +453,9 @@ window.openDetail = function(id){
   const imgs=(t.imageUrls||[]).filter(Boolean), url=t.referenceUrl||"";
   const entries = String(t.entries||"").split(/[、\n]/).filter(Boolean);
   let h = '<div class="dhead"><b>完整详情</b><button class="x" onclick="closeDrawer()">✕</button></div>';
-  if(imgs.length) h += '<img class="bigcover" src="'+esc(imgs[0])+'" onerror="this.style.display=\'none\'">';
+  if(imgs.length) h += (url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">':"")+'<img class="bigcover" src="'+esc(imgs[0])+'" onerror="this.style.display=\'none\'">'+(url?"</a>":"");
   h += '<div class="badges">'+badges(t)+"</div>";
-  h += '<div class="ttl serif" style="font-size:24px">'+esc(t.title)+"</div>";
+  h += '<div class="ttl serif" style="font-size:24px">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(t.title)+"</a> ↗":esc(t.title))+"</div>";
   if(t.originalTitle) h += '<p class="orig">原标题：'+esc(t.originalTitle)+"</p>";
   h += flowRow(t);
   h += '<p class="src">'+esc(t.sourceAccount||"")+(t.sourceTier?"（"+esc(t.sourceTier)+"层）":"")+(t.verified?' · <span class="verified">已逐篇核实</span>':"")+(t.createdAt?" · 入库 "+dateOf(t.createdAt):"")+"</p>";
@@ -461,7 +465,7 @@ window.openDetail = function(id){
   const sum = [["主题",t.themeSummary],["合集结构",t.collectionStructure],["为什么流量好",t.trafficReason],["切入角度",t.angle],["关联热点",t.linkedHotspot],["为什么现在发",t.whyNow],["评论分类",t.commentCategory]].filter(x=>x[1]);
   if(sum.length) h += '<div class="sumbox"><b>主题总结</b>'+sum.map(x=>'<div class="lab">'+x[0]+"</div><p>"+esc(x[1])+"</p>").join("")+"</div>";
   if(t.bodyCopy) h += '<div class="dsec">正文文案</div><div class="borderbox">'+esc(t.bodyCopy)+"</div>";
-  if(imgs.length) h += '<div class="dsec">图片（'+imgs.length+'张）</div><div class="imggrid">'+imgs.map(u=>'<img src="'+esc(u)+'" loading="lazy" onerror="this.style.display=\'none\'">').join("")+"</div>";
+  if(imgs.length) h += '<div class="dsec">图片（'+imgs.length+'张）</div><div class="imggrid">'+imgs.map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" loading="lazy" onerror="this.style.display=\'none\'"></a>').join("")+"</div>";
   if(entries.length) h += '<div class="dsec">合集条目</div><ol class="entries">'+entries.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ol>";
   if(t.tags) h += '<div class="dsec">内容标签</div><div class="tags">'+String(t.tags).split(/\s+/).filter(Boolean).map(x=>'<span class="tag">'+esc(x)+"</span>").join("")+"</div>";
   const meta2=[["标题模板",t.titleTemplate],["封面类型",COVER[t.coverType]||t.coverType],["图片张数",t.imageCount],["季节标签",t.seasonTag],["计划日期",dateOf(t.plannedDate)],["优先级",t.priority]].filter(x=>x[1]);
@@ -501,12 +505,14 @@ const itemDate = item => String(item.date||item.createdAt||item.updatedAt||"").s
 function batchItems(page){
   if(page==="topics") return filteredTopics().map(item=>({type:"topics",item}));
   if(page==="hottopics") return TOPICS.filter(t=>t.sourceType==="hotspot"&&(!hotCat||t.category===hotCat)).map(item=>({type:"topics",item}));
-  if(page==="hotspots") return HOTSPOTS.map(item=>({type:"hotspots",item}));
-  if(page==="insights") return INSIGHTS.map(item=>({type:"insights",item}));
+  if(page==="hotspots") return HOTSPOTS.filter(h=>h.date===hotDate).map(item=>({type:"hotspots",item}));
+  if(page==="insights") return INSIGHTS.filter(i=>i.date===insDate).map(item=>({type:"insights",item}));
+  if(page==="hotsearch") return HOTSEARCH.filter(x=>(!hsDate||x.date===hsDate)&&(!hsRel||relOf(x)===hsRel)).map(item=>({type:"hotSearch",item}));
+  if(page==="daily") return REPORTS.filter(d=>d.date===todayStr()).map(item=>({type:"reports",item}));
   return [];
 }
 function rerenderPage(page){
-  ({topics:renderTopics,hotspots:renderHotspots,hottopics:renderHotTopics,insights:renderInsights,daily:renderDaily}[page]||renderAll)();
+  ({topics:renderTopics,hotspots:renderHotspots,hottopics:renderHotTopics,insights:renderInsights,daily:renderDaily,hotsearch:renderHotSearch}[page]||renderAll)();
 }
 window.startBatch = function(page){
   requireUnlock(()=>{ batch.page=page; batch.sel=new Set(); batch.date=""; rerenderPage(page); });
@@ -540,11 +546,38 @@ window.deleteBatch = function(page){
     const ok = await saveData(draft=>{
       keys.forEach(k=>{
         const i=k.indexOf(":"), type=k.slice(0,i), id=k.slice(i+1);
+        if(type==="reports"){ deleteDailyDoc(draft, id); return; }
         draft[type]=draft[type].filter(x=>String(x.id)!==id);
         tombstone(draft, isNaN(+id)?id:+id);
       });
     }, "已删除 "+keys.length+" 条");
     if(ok){ batch.page=null; batch.sel=new Set(); rerenderPage(page); }
+  });
+};
+function relOf(x){ return x.relevance || (x.botRelevance==="与bot无关"?"unrelated":x.botRelevance||""); }
+function dailyItems(kind){
+  const today=todayStr();
+  const topicsToday=TOPICS.filter(t=>itemDate(t)===today);
+  if(kind==="bot9") return {topics:topicsToday.filter(t=>(t.sourceType||"category")==="category"),hotspots:[],insights:[]};
+  return {topics:topicsToday.filter(t=>t.sourceType==="hotspot"||t.sourceType==="comment"),
+          hotspots:HOTSPOTS.filter(h=>h.date===today), insights:INSIGHTS.filter(i=>i.date===today)};
+}
+function deleteDailyDoc(draft, docId){
+  const doc=(draft.reports||[]).find(d=>String(d.id)===String(docId));
+  draft.reports=(draft.reports||[]).filter(d=>String(d.id)!==String(docId));
+  tombstone(draft, docId);
+  if(!doc) return;
+  const today=doc.date||todayStr();
+  const del=(key,pred)=>{ (draft[key]||[]).filter(pred).forEach(x=>tombstone(draft,x.id));
+    draft[key]=(draft[key]||[]).filter(x=>!pred(x)); };
+  if(doc.kind==="bot9") del("topics",t=>itemDate(t)===today&&(t.sourceType||"category")==="category");
+  else{ del("topics",t=>itemDate(t)===today&&(t.sourceType==="hotspot"||t.sourceType==="comment"));
+        del("hotspots",h=>h.date===today); del("insights",i=>i.date===today); }
+}
+window.deleteDaily = function(docId){
+  requireUnlock(async ()=>{
+    if(!confirm("确定删除这份每日抓取文档吗？文档内今天抓取的条目会一起删除，同步也不会加回来。")) return;
+    await saveData(draft=>deleteDailyDoc(draft, docId), "文档已删除");
   });
 };
 function batchBar(page){
@@ -603,6 +636,8 @@ window.openEditor = function(id, preset){
     + Object.entries(COVER).map(([k,n])=>'<option value="'+k+'"'+(v.coverType===k?" selected":"")+">"+n+"</option>").join("")+"</select></div>"
     + '<div><label>图片张数</label><input type="number" id="ed-imageCount" value="'+esc(fv(v.imageCount))+'"></div></div>';
   h += '<label>主题总结</label><textarea id="ed-themeSummary">'+esc(fv(v.themeSummary))+"</textarea>";
+  h += '<label>合集结构</label><textarea id="ed-collectionStructure">'+esc(fv(v.collectionStructure))+"</textarea>";
+  h += '<label>为什么流量好</label><textarea id="ed-trafficReason">'+esc(fv(v.trafficReason))+"</textarea>";
   h += '<label>正文文案</label><textarea id="ed-bodyCopy">'+esc(fv(v.bodyCopy))+"</textarea>";
   h += '<label>合集条目方向（一行一条）</label><textarea id="ed-entries">'+esc(fv(v.entries))+"</textarea>";
   h += '<label>切入角度</label><textarea id="ed-angle">'+esc(fv(v.angle))+"</textarea>";
@@ -615,6 +650,9 @@ window.openEditor = function(id, preset){
   h += '<div class="row3"><div><label>对标点赞</label><input type="number" id="ed-refLikes" value="'+esc(fv(v.refLikes))+'"></div>'
     + '<div><label>对标收藏</label><input type="number" id="ed-refCollects" value="'+esc(fv(v.refCollects))+'"></div>'
     + '<div><label>对标评论</label><input type="number" id="ed-refComments" value="'+esc(fv(v.refComments))+'"></div></div>';
+  h += '<div class="row2"><div><label>来源层级</label><select id="ed-sourceTier"><option value="">未定</option>'
+    + [["A","A"],["B","B"]].map(o=>'<option value="'+o[0]+'"'+(v.sourceTier===o[0]?" selected":"")+">"+o[1]+"</option>").join("")+'</select></div>'
+    + '<div><label>已逐篇核实</label><select id="ed-verified"><option value="">否</option><option value="1"'+(v.verified?" selected":"")+">是</option></select></div></div>";
   h += '<div class="row2"><div><label>标题模板</label><input type="text" id="ed-titleTemplate" value="'+esc(fv(v.titleTemplate))+'"></div>'
     + '<div><label>评论分类（评论区切口时填）</label><input type="text" id="ed-commentCategory" value="'+esc(fv(v.commentCategory))+'"></div></div>';
   h += '<label>备注</label><textarea id="ed-notes">'+esc(fv(v.notes))+"</textarea>";
@@ -660,7 +698,7 @@ function collectEditor(){
     status:chipVal("#edstatus","idea"), sourceType:chipVal("#edsource","category"),
     priority:g("priority"), plannedDate:g("plannedDate")||null, seasonTag:g("seasonTag"),
     windowTag:g("windowTag"), coverType:g("coverType"), imageCount:gn("imageCount"),
-    themeSummary:g("themeSummary"), bodyCopy:g("bodyCopy"), entries:g("entries"), angle:g("angle"),
+    themeSummary:g("themeSummary"), collectionStructure:g("collectionStructure"), trafficReason:g("trafficReason"), sourceTier:g("sourceTier"), verified:g("verified")==="1", bodyCopy:g("bodyCopy"), entries:g("entries"), angle:g("angle"),
     linkedHotspot:g("linkedHotspot"), whyNow:g("whyNow"), tags:g("tags"),
     imageUrls:g("imageUrls").split(/\n+/).map(s=>s.trim()).filter(Boolean),
     sourceAccount:g("sourceAccount"), referenceUrl:g("referenceUrl"),
@@ -713,14 +751,25 @@ const SIMPLE_SPECS = {
     ["noteUrl","所在笔记链接","text"],["noteLikes","笔记点赞","number"],
     ["noteCollects","笔记收藏","number"],["noteComments","笔记评论","number"],
     ["angleTitle","选题切口标题","text"],["angleEntries","条目方向（一行一条）","textarea"],
-    ["angleDetail","切口说明","textarea"],["botCategory","建议 bot 分类","text"]]}
+    ["angleDetail","切口说明","textarea"],["botCategory","建议 bot 分类","text"]]},
+  hotsearch:{title:"官方热搜热词", key:"hotSearch", prefix:"web-oh-", fields:[
+    ["term","热词 *","text"],["date","日期","date"],["rank","热搜排名","number"],
+    ["heat","热度值","text"],
+    ["relevance","相关性","select",[["related","强相关可做 bot"],["weak","弱相关可借势"],["unrelated","与 bot 无关"],["","未标注"]]],
+    ["relevanceReason","相关性判断","textarea"],["angle","bot 切入点","textarea"],
+    ["summary","总结","textarea"],["botCategory","建议 bot 分类","text"],
+    ["commentsSummary","评论区要点","textarea"],["url","原搜索链接","text"],
+    ["noteTitle","代表笔记标题","text"],["noteUrl","代表笔记链接","text"],
+    ["sourceAccount","代表笔记账号","text"],["noteLikes","代表笔记点赞","number"],
+    ["noteCollects","代表笔记收藏","number"],["noteComments","代表笔记评论","number"],
+    ["tags","内容标签","text"]]}
 };
 let simpleKind = null, simpleId = null;
 window.openSimpleEditor = function(kind, id, preset){
   const spec = SIMPLE_SPECS[kind];
   const item = id!=null ? DATA[spec.key].find(x=>sameId(x.id,id)) : null;
   const v = Object.assign({}, item||{}, preset||{});
-  if(!v.date) v.date = new Date().toISOString().slice(0,10);
+  if(!v.date) v.date = todayStr();
   simpleKind = kind; simpleId = id;
   let h = '<div class="dhead"><b>'+(id!=null?"编辑":"手动补一条")+spec.title+'</b><button class="x" onclick="closeDrawer()">✕</button></div>';
   if(!unlocked()) h += '<div class="warn">🔒 现在是只读模式：可以先填，点保存时会让你解锁，填的内容不会丢。</div>';
@@ -742,7 +791,7 @@ window.saveSimple = async function(){
     const raw = document.getElementById("sf-"+k).value.trim();
     v[k] = type==="number" ? (raw===""?null:+raw) : raw;
   });
-  const required = kind==="hotspot" ? v.keyword : v.commentContent;
+  const required = kind==="hotspot" ? v.keyword : kind==="hotsearch" ? v.term : v.commentContent;
   if(!required){ toast(spec.fields[0][1].replace(" *","")+"不能为空"); return; }
   if(!unlocked()){ openUnlock(()=>{ openSimpleEditor(kind, id, v); toast("已解锁，确认内容后点保存"); }); return; }
   const now = new Date().toISOString();
@@ -768,31 +817,25 @@ window.deleteSimple = function(kind, id){
   });
 };
 window.convertHotspot = function(id){
-  requireUnlock(async ()=>{
-    const hs = HOTSPOTS.find(x=>sameId(x.id,id)); if(!hs) return;
-    if(hs.convertedTopicId){ goTab("topics"); return; }
-    const now = new Date().toISOString(), nid = newId("web-");
-    const ok = await saveData(draft=>{
-      const h2 = draft.hotspots.find(x=>sameId(x.id,id));
-      if(!h2) throw new Error("这条热点在服务器上不存在了");
-      if(h2.convertedTopicId) throw new Error("这条热点已经转成选题了，刷新看看");
-      draft.topics.unshift({
-        id:nid, title:"Share一些"+(hs.keyword||"热点")+"合集", originalTitle:hs.noteTitle||"",
-        category:hs.botCategory||"生活tips bot", status:"idea", sourceType:"hotspot",
-        linkedHotspot:hs.keyword||"", whyNow:hs.suitableReason||"", angle:hs.suitableReason||"",
-        themeSummary:hs.whyHot||"", bodyCopy:"", entries:"", tags:hs.tags||"", imageUrls:[],
-        referenceUrl:hs.noteUrl||hs.referenceUrl||"", sourceAccount:hs.sourceAccount||"",
-        refLikes:hs.noteLikes??hs.refLikes??null, refCollects:hs.noteCollects??hs.refCollects??null,
-        refComments:hs.noteComments??hs.refComments??null, windowTag:"day", priority:"high",
-        seasonTag:"", plannedDate:null, coverType:"", imageCount:null, titleTemplate:"",
-        commentCategory:"", notes:"由热点「"+(hs.keyword||"")+"」一键转成，标题和条目记得再改成自己的。",
-        checklist:"[]", verified:false, sourceTier:"", collectionStructure:"", trafficReason:hs.whyHot||"",
-        likes:null, collects:null, comments:null, followersGained:null, reviewNote:"",
-        createdAt:now, updatedAt:now});
-      h2.convertedTopicId = nid; h2.updatedAt = now;
-    }, "已转成 bot 选题");
-    if(ok) goTab("topics");
-  });
+  const hs = HOTSPOTS.find(x=>sameId(x.id,id)); if(!hs) return;
+  if(hs.convertedTopicId){ goTab("topics"); return; }
+  openEditor(null,{title:"Share一些"+(hs.keyword||"热点")+"合集", originalTitle:hs.noteTitle||"",
+    category:hs.botCategory||"生活tips bot", sourceType:"hotspot", linkedHotspot:hs.keyword||"",
+    whyNow:hs.suitableReason||"", angle:hs.suitableReason||"", themeSummary:hs.whyHot||"",
+    tags:hs.tags||"", referenceUrl:hs.noteUrl||hs.referenceUrl||"", sourceAccount:hs.sourceAccount||"",
+    refLikes:hs.noteLikes??hs.refLikes??null, refCollects:hs.noteCollects??hs.refCollects??null,
+    refComments:hs.noteComments??hs.refComments??null, windowTag:"day", priority:"high",
+    notes:"由热点「"+(hs.keyword||"")+"」转成，标题和条目记得改成自己的。"});
+};
+window.convertHotSearch = function(id){
+  const it = HOTSEARCH.find(x=>sameId(x.id,id)); if(!it) return;
+  openEditor(null,{title:"Share一些"+(it.term||"热搜")+"合集", originalTitle:it.noteTitle||"",
+    category:it.botCategory||"生活tips bot", sourceType:"hotspot", linkedHotspot:it.term||"",
+    whyNow:it.angle||"", angle:it.angle||"", themeSummary:it.summary||it.relevanceReason||"",
+    tags:it.tags||"", referenceUrl:it.noteUrl||"", sourceAccount:it.sourceAccount||"",
+    refLikes:it.noteLikes??null, refCollects:it.noteCollects??null, refComments:it.noteComments??null,
+    windowTag:"day", priority:"high",
+    notes:"由官方热搜「"+(it.term||"")+"」转成，标题和条目记得改成自己的。"});
 };
 window.convertInsight = function(id){
   requireUnlock(async ()=>{
@@ -853,7 +896,7 @@ function playbook(){
 function renderTopics(){
   const el = document.getElementById("page-topics");
   const stats = catStats(), allMax = TOPICS.reduce((m,t)=>Math.max(m,+t.refLikes||0),0);
-  let h = playbook();
+  let h = "";
   h += '<div class="panel"><div class="secttl"><b>bot 分类</b><span>'+(catBarCollapsed?("当前："+esc(F.cat||"全部分类")):"条数 · 该分类最高流量")+'</span><button class="chip" onclick="toggleCatBar()">'+(catBarCollapsed?"▸ 展开":"▾ 折叠")+'</button></div>';
   if(!catBarCollapsed){
     h += '<div class="chips">';
@@ -861,7 +904,7 @@ function renderTopics(){
     h += stats.map(s=>'<button class="chip'+(F.cat===s.name?" redon":"")+(s.n===0?" dim":"")+'" onclick="setF(\'cat\','+idArg(s.name)+')">'+s.name+"<small>"+s.n+" 条"+(s.n?" · 最高 "+num(s.max)+" 赞":"")+"</small></button>").join("");
     h += "</div>";
   }
-  h += '<div class="pipe">'+STATUS.map(s=>{
+  h += '<div class="pipe"><button class="'+(F.status===""?"on":"")+'" onclick="setF(\'status\',\'\')"><div class="n serif">'+TOPICS.length+'</div><div class="nm">全部</div><div class="bar" style="background:var(--gray)"></div></button>'+STATUS.map(s=>{
     const n=TOPICS.filter(t=>t.status===s[0]).length;
     return '<button class="'+(F.status===s[0]?"on":"")+'" onclick="setF(\'status\',\''+(F.status===s[0]?"":s[0])+'\')"><div class="n serif"'+(F.status===s[0]?' style="color:'+s[2]+'"':"")+">"+n+'</div><div class="nm"><span class="dot" style="background:'+s[2]+'"></span>'+s[1]+'</div><div class="bar" style="background:'+s[2]+'"></div></button>';
   }).join("")+"</div>";
@@ -875,7 +918,7 @@ function renderTopics(){
     + (F.dateExact?'<span class="small gray">只看 '+esc(F.dateExact)+' 入库</span>':"")+"</div>";
   h += '<div class="frow"><span class="lab">来源</span><button class="chip'+(F.src===""?" on":"")+'" onclick="setF(\'src\',\'\')">全部来源</button>'
     + Object.entries(SOURCE).map(([k,v])=>'<button class="chip'+(F.src===k?" on":"")+'" onclick="setF(\'src\',\''+k+'\')">'+v[0]+"<small>"+TOPICS.filter(t=>(t.sourceType||"category")===k).length+"</small></button>").join("")+"</div>";
-  h += '</div><div id="topiclist"></div>';
+  h += '<div class="frow"><button class="chip" onclick="F.cat=\'\';F.status=\'\';F.win=\'\';F.src=\'\';F.q=\'\';F.date=\'all\';F.dateExact=\'\';renderTopics()">清除筛选</button></div></div><div id="topiclist"></div>'+playbook();
   el.innerHTML = h; renderList();
 }
 window.setF = (k,v)=>{ F[k]=v; renderTopics(); };
@@ -883,7 +926,7 @@ function filteredTopics(){
   let ts = TOPICS.filter(t=>(!F.cat||t.category===F.cat)&&(!F.status||t.status===F.status)&&(!F.win||t.windowTag===F.win)&&(!F.src||(t.sourceType||"category")===F.src));
   if(F.dateExact){ ts=ts.filter(t=>itemDate(t)===F.dateExact); }
   else if(F.date&&F.date!=="all"){
-    const today=new Date().toISOString().slice(0,10);
+    const today=todayStr();
     ts=ts.filter(t=>{ const d=itemDate(t); if(!d) return false;
       if(F.date==="today") return d===today;
       return (new Date(today)-new Date(d))/864e5 <= +F.date; });
@@ -918,7 +961,7 @@ let hotDate = "";
 function renderHotspots(){
   const el=document.getElementById("page-hotspots");
   const dates=[...new Set(HOTSPOTS.map(h=>h.date).filter(Boolean))].sort().reverse();
-  if(!hotDate || (dates.length && !dates.includes(hotDate) && !HOTSPOTS.some(h=>h.date===hotDate))) hotDate = dates[0]||new Date().toISOString().slice(0,10);
+  if(!hotDate || (dates.length && !dates.includes(hotDate) && !HOTSPOTS.some(h=>h.date===hotDate))) hotDate = dates[0]||todayStr();
   const list=HOTSPOTS.filter(h=>h.date===hotDate).sort((a,b)=>(+a.rank||99)-(+b.rank||99));
   const fit=list.filter(h=>h.suitable==="suitable").length;
   let h='<div class="pagehead"><h2 class="serif"><span class="red">🔥</span> 全平台热点</h2><button class="btn" onclick="openSimpleEditor(\'hotspot\',null)">手动补一条</button></div>';
@@ -949,7 +992,7 @@ function renderHotspots(){
 }
 
 /* ---------- Tab 3 热点选题 ---------- */
-let hotCat="";
+let hotCat="", hotTopicDate="";
 function renderHotTopics(){
   const el=document.getElementById("page-hottopics");
   const hot=TOPICS.filter(t=>t.sourceType==="hotspot"), com=TOPICS.filter(t=>t.sourceType==="comment");
@@ -957,7 +1000,9 @@ function renderHotTopics(){
   h+='<p class="sub">每天 9 点半把全平台热点转化成 bot 合集选题，共 '+hot.length+" 条"+(com.length?" · 另有评论区切口选题 "+com.length+" 条（在选题台按来源筛选看）":"")+"</p>";
   const cats=[...new Set(hot.map(t=>t.category).filter(Boolean))];
   if(cats.length) h+='<div class="frow" style="margin:12px 0"><button class="chip'+(hotCat===""?" on":"")+'" onclick="hotCat=\'\';renderHotTopics()">全部分类</button>'+cats.map(c=>'<button class="chip'+(hotCat===c?" redon":"")+'" onclick="hotCat='+idArg(c)+';renderHotTopics()">'+esc(c)+"</button>").join("")+"</div>";
-  const list=hot.filter(t=>!hotCat||t.category===hotCat).sort((a,b)=>flowScore(b)-flowScore(a));
+  h+='<div class="frow" style="margin:12px 0"><span class="lab">日期</span><button class="chip'+(!hotTopicDate?" on":"")+'" onclick="hotTopicDate=\'\';renderHotTopics()">全部日期</button>'
+    +[...new Set(hot.map(t=>itemDate(t)).filter(Boolean))].sort().reverse().map(d=>'<button class="chip'+(hotTopicDate===d?" on":"")+'" onclick="hotTopicDate='+idArg(d)+';renderHotTopics()">'+d+"</button>").join("")+"</div>";
+  const list=hot.filter(t=>(!hotCat||t.category===hotCat)&&(!hotTopicDate||itemDate(t)===hotTopicDate)).sort((a,b)=>flowScore(b)-flowScore(a));
   if(!list.length) h+='<div class="empty"><div class="ic">⚡</div><h3 class="serif">还没有热点选题</h3><p>先去看今日热点，适合做 bot 的热点会在这里变成合集选题。</p><button class="btn redb" onclick="goTab(\'hotspots\')">先去看今日热点</button></div>';
   h+=batchBar("hottopics");
   h+=list.map(t=>topicCard(t,"hottopics")).join("");
@@ -969,7 +1014,7 @@ let insDate="", insCat="";
 function renderInsights(){
   const el=document.getElementById("page-insights");
   const dates=[...new Set(INSIGHTS.map(i=>i.date).filter(Boolean))].sort().reverse();
-  if(!insDate || (dates.length && !dates.includes(insDate) && !INSIGHTS.some(i=>i.date===insDate))) insDate=dates[0]||new Date().toISOString().slice(0,10);
+  if(!insDate || (dates.length && !dates.includes(insDate) && !INSIGHTS.some(i=>i.date===insDate))) insDate=dates[0]||todayStr();
   const day=INSIGHTS.filter(i=>i.date===insDate);
   let h='<div class="pagehead"><h2 class="serif"><span style="color:#2F7CF6">💬</span> 评论区洞察</h2><button class="btn" onclick="openSimpleEditor(\'insight\',null)">手动补一条</button></div>';
   h+='<p class="sub">每天 9 点半看热门笔记评论区在说什么，高赞评论按六类整理成选题切口 · '+esc(insDate)+" 共 "+day.length+" 条</p>";
@@ -1004,57 +1049,129 @@ function renderInsights(){
   el.innerHTML=h;
 }
 
-/* ---------- Tab 5 每日抓取（只显示当天，前一天自动删） ---------- */
-const DAILY_KINDS = [["bot9","09:00","bot 热点抓取","按 bot 分类抓流量好的合集选题"],["hotspot10","09:30","全平台热点抓取","全平台热点 + 热点×bot 选题 + 评论区洞察"]];
+/* ---------- Tab 每日抓取（只显示当天，前一天自动删） ---------- */
+const DAILY_KINDS = [["bot9","09:00","bot 分类抓取","按 bot 分类抓流量好的合集选题"],["hotspot10","09:30","全平台热点抓取","全平台热点 + 热点×bot 选题 + 评论区洞察"]];
+const dailyExpanded = {};
+window.toggleDaily = function(kind){ dailyExpanded[kind]=!dailyExpanded[kind]; renderDaily(); };
+function dailyPreview(kind){
+  const it=dailyItems(kind), exp=!!dailyExpanded[kind];
+  const topics=exp?it.topics:it.topics.slice(0,3);
+  let h="";
+  if(it.topics.length){
+    h+='<p class="meta2" style="margin-top:10px">选题预览（'+(exp?"全部 "+it.topics.length+" 条":"前 "+topics.length+" / "+it.topics.length+" 条")+'）</p>';
+    h+=topics.map(t=>{ const url=t.referenceUrl||"";
+      return '<div class="frow" style="justify-content:space-between;border-top:1px solid var(--border);padding:8px 0">'
+        +'<span style="cursor:pointer" onclick="openDetail('+idArg(t.id)+')">'+esc(t.title)+'</span>'
+        +(url?'<a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">原笔记 ↗</a>':"")+"</div>"; }).join("");
+  }
+  if(exp && it.hotspots.length){
+    h+='<p class="meta2" style="margin-top:10px">热点（'+it.hotspots.length+' 条）</p>';
+    h+=[...it.hotspots].sort((a,b)=>(+a.rank||99)-(+b.rank||99)).map(hs=>{ const url=hs.noteUrl||hs.referenceUrl||"";
+      return '<p class="theme">'+esc(hs.rank||"·")+". "+esc(hs.keyword||"")
+        +(hs.suitable==="suitable"?" · 适合做 bot":hs.suitable==="unsuitable"?" · 不适合":"")
+        +(hs.whyHot?" · "+esc(hs.whyHot):"")
+        +(url?' <a href="'+esc(url)+'" target="_blank" rel="noopener">代表笔记 ↗</a>':"")+"</p>"; }).join("");
+  }
+  if(exp && it.insights.length){
+    h+='<p class="meta2" style="margin-top:10px">评论洞察（'+it.insights.length+' 条）</p>';
+    h+=it.insights.map(i=>{ const url=i.noteUrl||i.referenceUrl||"";
+      return '<p class="theme">['+esc(i.category||"")+'] ♥ '+num(i.commentLikes)+" · "+esc(i.commentContent||"")
+        +(i.angleTitle?" · 切口："+esc(i.angleTitle):"")
+        +(url?' <a href="'+esc(url)+'" target="_blank" rel="noopener">原笔记 ↗</a>':"")+"</p>"; }).join("");
+  }
+  return h;
+}
 function renderDaily(){
   const el=document.getElementById("page-daily");
-  const today=new Date().toISOString().slice(0,10);
+  const today=todayStr();
   const docs=REPORTS.filter(d=>d.date===today);
+  const total=DAILY_KINDS.reduce((n,[kind])=>{ const it=dailyItems(kind);
+    return n+it.topics.length+it.hotspots.length+it.insights.length; },0);
   let h='<div class="pagehead"><h2 class="serif"><span class="red">📥</span> 每日抓取</h2></div>';
-  h+='<p class="sub">只显示今天（'+today+'）的两份 HTML：9 点 bot 热点抓取，9 点半全平台热点抓取。前一天的会自动删掉，想留就当天下载。</p>';
-  h+='<div class="grouphead"><b class="serif">今天</b><span>'+docs.length+' / 2 份</span></div>';
+  h+='<p class="sub">只显示今天（'+today+'）的两份 HTML：9 点 bot 分类抓取，9 点半全平台热点抓取。前一天的会自动删掉，想留就当天下载。点「打开文档」直接在新标签看完整 HTML，文档里的原笔记链接点开直达笔记。</p>';
+  h+=batchBar("daily");
+  h+='<div class="grouphead"><b class="serif">今天 '+today+'</b><span>共 '+total+' 条 · '+docs.length+' / 2 份文档</span></div>';
   DAILY_KINDS.forEach(([kind,time,name,desc])=>{
     const doc=docs.find(d=>d.kind===kind);
-    h+='<article class="card"><div class="badges"><span class="badge">'+time+'</span>'+(doc?'<span class="badge" style="background:#0a8a5f1f;color:#0a8a5f">已生成</span>':'<span class="badge">等待抓取</span>')+'</div>';
-    h+='<div class="ttl serif">'+esc(doc&&doc.title?doc.title:(today+" "+name))+"</div>";
-    h+='<p class="theme">'+desc+(doc&&doc.count!=null?" · 共 "+esc(doc.count)+" 条":"")+(doc&&doc.createdAt?" · 生成于 "+fmtUpdated(doc.createdAt):"")+"</p>";
+    const it=dailyItems(kind);
+    const count=it.topics.length+it.hotspots.length+it.insights.length;
+    const cats={}; it.topics.forEach(t=>{ cats[t.category||"未分类"]=(cats[t.category||"未分类"]||0)+1; });
+    h+='<article class="card">'+(doc?batchCheck("daily","reports",doc):"")
+      +'<div class="badges"><span class="badge">'+time+'</span><span class="badge">'+name+'</span>'
+      +(doc?'<span class="badge" style="background:#0a8a5f1f;color:#0a8a5f">已抓取 '+count+' 条</span>':'<span class="badge">待抓取</span>')+'</div>';
+    const title=doc&&doc.title?doc.title:(today+" "+name);
+    h+='<div class="ttl serif">'+(doc&&doc.file?'<a href="'+esc(doc.file)+'" target="_blank" rel="noopener">'+esc(title)+'</a> ↗':esc(title))+"</div>";
+    h+='<p class="theme">'+desc
+      +(kind==="hotspot10"&&count?" · 热点选题 "+it.topics.filter(t=>t.sourceType==="hotspot").length+" + 评论切口 "+it.topics.filter(t=>t.sourceType==="comment").length+" + 热点 "+it.hotspots.length+" + 洞察 "+it.insights.length:"")
+      +(doc&&doc.file?" · "+esc(doc.file):"")
+      +(doc&&doc.createdAt?" · 生成于 "+fmtUpdated(doc.createdAt):"")+"</p>";
+    if(Object.keys(cats).length) h+='<div class="tags">'+Object.entries(cats).map(([c,n])=>'<span class="tag">'+esc(c)+" "+n+"</span>").join("")+"</div>";
     if(doc&&doc.file){
-      h+='<div class="actions"><a class="btn redb" href="'+esc(doc.file)+'" target="_blank" rel="noopener">打开文档</a>'
-        +'<a class="btn" href="'+esc(doc.file)+'" download>下载 HTML</a></div>';
+      h+=dailyPreview(kind);
+      h+='<div class="actions"><a class="btn redb" href="'+esc(doc.file)+'" target="_blank" rel="noopener">打开文档 ↗</a>'
+        +'<a class="btn" href="'+esc(doc.file)+'" download>下载 HTML</a>'
+        +'<button class="btn ghost" onclick="toggleDaily(\''+kind+'\')">'+(dailyExpanded[kind]?"收起预览":"预览全部")+'</button>'
+        +'<button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteDaily('+idArg(doc.id)+')">删除</button></div>';
     } else {
-      h+='<p class="meta2">今天这轮还没跑完，抓完自动出现在这里。</p>';
+      h+='<p class="meta2">今天这轮还没跑完，抓完自动出现在这里。</p>'
+        +'<div class="actions"><button class="btn" disabled>下载 HTML</button></div>';
     }
     h+="</article>";
   });
   el.innerHTML=h;
 }
 
-
-
-/* ---------- Tab 官方每日搜索栏爆款（小红书插件入口） ---------- */
+/* ---------- Tab 官方热搜（小红书官方插件入口） ---------- */
+let hsDate="", hsRel="";
+const REL = {related:["强相关可做 bot","#0a8a5f"],weak:["弱相关可借势","#d97706"],unrelated:["与 bot 无关","#8d8378"]};
 function renderHotSearch(){
   const el=document.getElementById("page-hotsearch"); if(!el) return;
-  const items=[...HOTSEARCH].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(+a.rank||99)-(+b.rank||99));
-  const today=new Date().toISOString().slice(0,10);
-  let h='<div class="pagehead"><h2 class="serif"><span class="red">🔥</span> 官方每日搜索栏爆款</h2></div>';
-  h+='<p class="sub">每天从小红书官方「快捷搜索」插件入口看实时热搜榜，只挑跟 bot 合集有关或能转成 bot 选题的总结切入点和评论区；无关的热词标注无关，不硬凑。</p>';
-  if(!items.length){
-    h+='<div class="empty"><div class="ic">🔥</div><h3 class="serif">还没有热搜数据</h3><p>下一次每日热点抓取会从插件入口写入这里。</p></div>';
-  }
-  let lastDate="";
-  items.forEach(it=>{
-    if(it.date!==lastDate){ lastDate=it.date; h+='<div class="grouphead"><b class="serif">'+esc(it.date===today?"今天":it.date)+'</b><span>'+items.filter(x=>x.date===it.date).length+' 条</span></div>'; }
-    const rel=it.botRelevance||"";
-    h+='<article class="card"><div class="badges"><span class="badge">第'+esc(it.rank||"-")+'名</span>'
-      +(it.heat?'<span class="badge">热度 '+esc(it.heat)+'</span>':"")
-      +(rel?'<span class="badge">'+esc(rel)+'</span>':"")+'</div>';
-    h+='<div class="ttl serif">'+esc(it.term||it.title||"")+'</div>';
-    if(it.angle) h+='<p class="theme"><b>bot 切入点：</b>'+esc(it.angle)+'</p>';
-    if(it.summary) h+='<p class="theme">'+esc(it.summary)+'</p>';
-    if(it.commentsSummary) h+='<p class="meta2"><b>评论区：</b>'+esc(it.commentsSummary)+'</p>';
-    if(!it.angle&&!it.summary) h+='<p class="meta2">待总结：下一次抓取补 bot 切入点和评论区。</p>';
-    const link=it.url||("https://www.xiaohongshu.com/search_result?keyword="+encodeURIComponent(it.term||""));
-    h+='<div class="actions"><a class="btn" href="'+esc(link)+'" target="_blank" rel="noopener">去小红书搜这个词 ↗</a></div></article>';
+  const dates=[...new Set(HOTSEARCH.map(x=>x.date).filter(Boolean))].sort().reverse();
+  if(!hsDate || (dates.length && !dates.includes(hsDate))) hsDate=dates[0]||todayStr();
+  const day=HOTSEARCH.filter(x=>x.date===hsDate);
+  const relCount=r=>day.filter(x=>relOf(x)===r).length;
+  const list=day.filter(x=>!hsRel||relOf(x)===hsRel).sort((a,b)=>(+a.rank||99)-(+b.rank||99));
+  let h='<div class="pagehead"><h2 class="serif"><span class="red">🔥</span> 官方每日搜索栏爆款</h2>'
+    +'<button class="btn" onclick="openSimpleEditor(\'hotsearch\',null)">手动补一条</button></div>';
+  h+='<p class="sub">每天从小红书官方「快捷搜索」插件入口看实时热搜榜，只挑跟 bot 合集有关或能转成 bot 选题的总结切入点和评论区；无关的热词标注无关，不硬凑。'
+    +esc(hsDate)+" 共 "+day.length+" 条 · 强相关 "+relCount("related")+" · 弱相关 "+relCount("weak")+" · 无关 "+relCount("unrelated")
+    +" · 未标注 "+day.filter(x=>!relOf(x)).length+"</p>";
+  h+='<p class="theme"><a href="https://www.xiaohongshu.com/browser_extension" target="_blank" rel="noopener">打开官方插件页 ↗</a></p>';
+  h+='<div class="frow" style="margin:12px 0">'+dates.map(d=>'<button class="chip'+(d===hsDate?" on":"")+'" onclick="hsDate='+idArg(d)+';renderHotSearch()">'+d+"</button>").join("")
+    +'<input type="date" value="'+esc(hsDate)+'" onchange="hsDate=this.value;renderHotSearch()"></div>';
+  h+='<div class="frow"><button class="chip'+(!hsRel?" on":"")+'" onclick="hsRel=\'\';renderHotSearch()">全部</button>'
+    +Object.entries(REL).map(([k,v])=>'<button class="chip'+(hsRel===k?" on":"")+'" onclick="hsRel=\''+k+'\';renderHotSearch()">'+v[0]+"<small>"+relCount(k)+"</small></button>").join("")+"</div>";
+  h+=batchBar("hotsearch");
+  if(!list.length) h+='<div class="empty"><div class="ic">🔥</div><h3 class="serif">'+esc(hsDate)+' 还没有官方热搜</h3><p>下一次每日热点抓取会从插件入口写入这里，也可以解锁后手动补一条。</p><button class="btn redb" onclick="openSimpleEditor(\'hotsearch\',null)">手动补一条</button></div>';
+  h+='<div class="grouphead"><b class="serif">'+esc(hsDate===todayStr()?"今天":hsDate)+'</b><span>'+list.length+' 条</span></div>';
+  list.forEach(it=>{
+    const rel=relOf(it), relInfo=REL[rel];
+    const searchLink=it.url||("https://www.xiaohongshu.com/search_result?keyword="+encodeURIComponent(it.term||"")+"&source=web_search_result_notes&type=51");
+    const noteLink=it.noteUrl||"";
+    h+='<article class="card"'+(rel==="unrelated"?' style="opacity:.55"':"")+'>'+batchCheck("hotsearch","hotSearch",it)
+      +'<div class="tcard"><div class="rank'+(+it.rank<=3?" top":"")+'">'+esc(it.rank||"·")+'</div><div class="tmain">';
+    h+='<p class="src">'+esc(it.date||"")+' · 热搜第 '+esc(it.rank||"—")+' 名'+(it.heat?' · <span class="red semi">热度 '+esc(it.heat)+"</span>":"")+"</p>";
+    h+='<div class="badges">'
+      +(relInfo?'<span class="badge" style="background:'+relInfo[1]+'1f;color:'+relInfo[1]+'">'+relInfo[0]+"</span>":'<span class="badge">相关性未标注</span>')
+      +(it.botCategory?'<span class="badge">'+esc(it.botCategory)+"</span>":"")+"</div>";
+    h+='<div class="ttl serif"><a href="'+esc(searchLink)+'" target="_blank" rel="noopener">'+esc(it.term||it.title||"")+"</a> ↗</div>";
+    if(it.relevanceReason) h+='<p class="theme">相关性判断：'+esc(it.relevanceReason)+"</p>";
+    if(it.angle) h+='<p class="theme"><b>bot 切入点：</b>'+esc(it.angle)+"</p>";
+    if(it.summary) h+='<p class="theme">'+esc(it.summary)+"</p>";
+    if(!it.angle&&!it.summary&&rel!=="unrelated") h+='<p class="meta2">待总结：下一次抓取补 bot 切入点和评论区。</p>';
+    h+='<div class="bodybox"><b>评论区在说什么</b><p class="theme">'+esc(it.commentsSummary||"未抓到：下一次抓取补评论区要点。")+"</p></div>";
+    if(it.noteTitle) h+='<p class="orig">代表笔记：'+(noteLink?'<a href="'+esc(noteLink)+'" target="_blank" rel="noopener" style="color:var(--text)">'+esc(it.noteTitle)+"</a> ↗":esc(it.noteTitle))
+      +(it.sourceAccount?" · "+esc(it.sourceAccount):"")+"</p>";
+    if(it.noteLikes!=null||it.noteCollects!=null||it.noteComments!=null)
+      h+='<div class="flow"><span class="lk">♥ '+num(it.noteLikes)+'</span><span class="cl">★ '+num(it.noteCollects)+'</span><span class="cm">💬 '+num(it.noteComments)+"</span></div>";
+    if(it.tags) h+='<div class="tags">'+String(it.tags).split(/\s+/).filter(Boolean).map(x=>'<span class="tag">'+esc(x)+"</span>").join("")+"</div>";
+    h+='<div class="actions">'
+      +(rel!=="unrelated"?'<button class="btn redb" onclick="convertHotSearch('+idArg(it.id)+')">⚡ 做成 bot 选题</button>':"")
+      +'<a class="btn" href="'+esc(searchLink)+'" target="_blank" rel="noopener">去小红书搜这个词 ↗</a>'
+      +(noteLink?'<a class="btn" href="'+esc(noteLink)+'" target="_blank" rel="noopener">代表笔记</a>':"")
+      +'<button class="btn ghost" onclick="openSimpleEditor(\'hotsearch\','+idArg(it.id)+')">编辑</button>'
+      +'<button class="btn ghost" style="margin-left:auto;color:var(--red)" onclick="deleteSimple(\'hotsearch\','+idArg(it.id)+')">删除</button></div>';
+    h+="</div></div></article>";
   });
   el.innerHTML=h;
 }
