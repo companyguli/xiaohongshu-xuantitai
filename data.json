@@ -1500,13 +1500,13 @@
    "sourceAccount": "",
    "sourceTier": "",
    "sourceType": "category",
-   "status": "todo",
+   "status": "doing",
    "tags": "",
    "themeSummary": "",
    "title": "【同步测试勿用】双向同步验证",
    "titleTemplate": "",
    "trafficReason": "",
-   "updatedAt": "2026-12-26T07:28:37.742Z",
+   "updatedAt": "2026-12-26T07:39:01.000Z",
    "verified": false,
    "whyNow": "",
    "windowTag": ""
@@ -2007,5 +2007,5 @@
   "smy2ykovs5grlb",
   "smy2ykfant2hzu"
  ],
- "updatedAt": "2026-12-26T15:35:24+08:00"
+ "updatedAt": "2026-12-26T15:39:02+08:00"
 }
