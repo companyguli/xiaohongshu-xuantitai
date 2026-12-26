@@ -152,6 +152,7 @@ input[type=date]{border:1px solid var(--border);background:var(--card);color:var
 <section class="tabpage" id="page-hottopics"></section>
 <section class="tabpage" id="page-insights"></section>
 <section class="tabpage" id="page-daily"></section>
+<section class="tabpage" id="page-hotsearch"></section>
 </div>
 <button class="fab" id="fab">＋ 新建合集选题</button>
 <div class="mask" id="mask"></div>
@@ -161,18 +162,18 @@ input[type=date]{border:1px solid var(--border);background:var(--card);color:var
 /* ---------- 真动态数据层：GitHub data.json 是唯一数据源 ---------- */
 const GH = {owner:"companyguli", repo:"xiaohongshu-xuantitai", branch:"main", path:"data.json"};
 const TOKEN_KEY = "xuantitai_gh_token";
-let DATA = {topics:[], hotspots:[], insights:[], reports:[], searchRequests:[], searchDocs:[], deletedIds:[], updatedAt:""};
-let TOPICS = [], HOTSPOTS = [], INSIGHTS = [], REPORTS = [], SEARCH_REQS = [], SEARCH_DOCS = [];
+let DATA = {topics:[], hotspots:[], insights:[], reports:[], searchRequests:[], searchDocs:[], hotSearch:[], deletedIds:[], updatedAt:""};
+let TOPICS = [], HOTSPOTS = [], INSIGHTS = [], REPORTS = [], SEARCH_REQS = [], SEARCH_DOCS = [], HOTSEARCH = [];
 let loaded = false, saving = false;
 const getToken = () => { try{ return localStorage.getItem(TOKEN_KEY)||""; }catch(e){ return ""; } };
 const unlocked = () => !!getToken();
 function normalize(d){
   d = d && typeof d==="object" ? d : {};
   return {topics:Array.isArray(d.topics)?d.topics:[], hotspots:Array.isArray(d.hotspots)?d.hotspots:[],
-          insights:Array.isArray(d.insights)?d.insights:[], reports:Array.isArray(d.reports)?d.reports:[], searchRequests:Array.isArray(d.searchRequests)?d.searchRequests:[], searchDocs:Array.isArray(d.searchDocs)?d.searchDocs:[], deletedIds:Array.isArray(d.deletedIds)?d.deletedIds:[],
+          insights:Array.isArray(d.insights)?d.insights:[], reports:Array.isArray(d.reports)?d.reports:[], searchRequests:Array.isArray(d.searchRequests)?d.searchRequests:[], searchDocs:Array.isArray(d.searchDocs)?d.searchDocs:[], hotSearch:Array.isArray(d.hotSearch)?d.hotSearch:[], deletedIds:Array.isArray(d.deletedIds)?d.deletedIds:[],
           updatedAt:d.updatedAt||""};
 }
-function syncArrays(){ TOPICS = DATA.topics; HOTSPOTS = DATA.hotspots; INSIGHTS = DATA.insights; REPORTS = DATA.reports; SEARCH_REQS = DATA.searchRequests; SEARCH_DOCS = DATA.searchDocs; }
+function syncArrays(){ TOPICS = DATA.topics; HOTSPOTS = DATA.hotspots; INSIGHTS = DATA.insights; REPORTS = DATA.reports; SEARCH_REQS = DATA.searchRequests; SEARCH_DOCS = DATA.searchDocs; HOTSEARCH = DATA.hotSearch; }
 const sameId = (a,b) => String(a)===String(b);
 const idArg = id => "'" + String(id).replace(/\\/g,"\\\\").replace(/'/g,"\\'") + "'";
 const newId = prefix => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -371,7 +372,7 @@ function renderLockbar(){
   }
 }
 (function renderTabs(){
-  const tabs = [["topics","选题台"],["hotspots","🔥 今日热点"],["hottopics","⚡ 热点选题"],["insights","💬 评论洞察"],["daily","📥 每日抓取"]];
+  const tabs = [["topics","选题台"],["hotspots","🔥 今日热点"],["hottopics","⚡ 热点选题"],["insights","💬 评论洞察"],["daily","📥 每日抓取"],["hotsearch","🔥 官方热搜"]];
   document.getElementById("tabs").innerHTML = tabs.map(([k,n],i)=>'<button data-tab="'+k+'" class="'+(i===0?"on":"")+'">'+n+"</button>").join("");
   document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
     document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
@@ -382,7 +383,7 @@ function renderLockbar(){
 })();
 function renderAll(){
   renderHeader(); renderLockbar();
-  renderTopics(); renderHotspots(); renderHotTopics(); renderInsights(); renderDaily();
+  renderTopics(); renderHotspots(); renderHotTopics(); renderInsights(); renderDaily(); renderHotSearch();
 }
 window.goTab = function(k){ const b=document.querySelector('[data-tab="'+k+'"]'); if(b) b.click(); };
 
@@ -1028,6 +1029,35 @@ function renderDaily(){
   el.innerHTML=h;
 }
 
+
+
+/* ---------- Tab 官方每日搜索栏爆款（小红书插件入口） ---------- */
+function renderHotSearch(){
+  const el=document.getElementById("page-hotsearch"); if(!el) return;
+  const items=[...HOTSEARCH].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(+a.rank||99)-(+b.rank||99));
+  const today=new Date().toISOString().slice(0,10);
+  let h='<div class="pagehead"><h2 class="serif"><span class="red">🔥</span> 官方每日搜索栏爆款</h2></div>';
+  h+='<p class="sub">每天从小红书官方「快捷搜索」插件入口看实时热搜榜，只挑跟 bot 合集有关或能转成 bot 选题的总结切入点和评论区；无关的热词标注无关，不硬凑。</p>';
+  if(!items.length){
+    h+='<div class="empty"><div class="ic">🔥</div><h3 class="serif">还没有热搜数据</h3><p>下一次每日热点抓取会从插件入口写入这里。</p></div>';
+  }
+  let lastDate="";
+  items.forEach(it=>{
+    if(it.date!==lastDate){ lastDate=it.date; h+='<div class="grouphead"><b class="serif">'+esc(it.date===today?"今天":it.date)+'</b><span>'+items.filter(x=>x.date===it.date).length+' 条</span></div>'; }
+    const rel=it.botRelevance||"";
+    h+='<article class="card"><div class="badges"><span class="badge">第'+esc(it.rank||"-")+'名</span>'
+      +(it.heat?'<span class="badge">热度 '+esc(it.heat)+'</span>':"")
+      +(rel?'<span class="badge">'+esc(rel)+'</span>':"")+'</div>';
+    h+='<div class="ttl serif">'+esc(it.term||it.title||"")+'</div>';
+    if(it.angle) h+='<p class="theme"><b>bot 切入点：</b>'+esc(it.angle)+'</p>';
+    if(it.summary) h+='<p class="theme">'+esc(it.summary)+'</p>';
+    if(it.commentsSummary) h+='<p class="meta2"><b>评论区：</b>'+esc(it.commentsSummary)+'</p>';
+    if(!it.angle&&!it.summary) h+='<p class="meta2">待总结：下一次抓取补 bot 切入点和评论区。</p>';
+    const link=it.url||("https://www.xiaohongshu.com/search_result?keyword="+encodeURIComponent(it.term||""));
+    h+='<div class="actions"><a class="btn" href="'+esc(link)+'" target="_blank" rel="noopener">去小红书搜这个词 ↗</a></div></article>';
+  });
+  el.innerHTML=h;
+}
 
 /* ---------- 启动：读 data.json 渲染 ---------- */
 renderLockbar();
