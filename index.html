@@ -190,11 +190,34 @@ function setSaveState(state){
   const el=document.getElementById("savestate"); if(!el) return;
   el.textContent = state==="saving" ? "保存中…" : state==="saved" ? "已保存 "+new Date().toLocaleTimeString("zh-CN") : state==="error" ? "保存失败" : "";
 }
-async function loadData(){
+async function fetchData(){
   const r = await fetch("data.json?t="+Date.now(), {cache:"no-store"});
   if(!r.ok) throw new Error("data.json 读取失败（HTTP "+r.status+"）");
-  DATA = normalize(await r.json()); syncArrays(); loaded = true; renderAll();
+  return normalize(await r.json());
 }
+async function loadData(){
+  DATA = await fetchData(); syncArrays(); loaded = true; renderAll();
+}
+/* 自动刷新：打开时每 20 秒检查 data.json，有变化自动重渲染；
+   保存中、编辑抽屉打开、页面在后台时不打断她，下一轮再刷。 */
+let lastDataJson = "";
+async function pollData(){
+  if(!loaded || saving || document.hidden) return;
+  if(document.getElementById("drawer").classList.contains("open")) return;
+  try{
+    const fresh = await fetchData();
+    /* Pages CDN 可能滞后：比本地旧的数据不接受，避免把刚保存的编辑刷回去 */
+    if(DATA.updatedAt && fresh.updatedAt && String(fresh.updatedAt) < String(DATA.updatedAt)) return;
+    const s = JSON.stringify(fresh);
+    if(s === lastDataJson) return;
+    lastDataJson = s;
+    if(JSON.stringify(DATA) === s) return;
+    const y = window.scrollY;
+    DATA = fresh; syncArrays(); renderAll();
+    window.scrollTo(0, y);
+  }catch(e){ /* 网络抖动静默，下一轮重试 */ }
+}
+setInterval(pollData, 20000);
 window.refreshData = async function(){
   try{ await loadData(); toast("已刷新到最新数据"); }
   catch(e){ toast("❌ 刷新失败："+e.message, 5000); }
@@ -721,12 +744,13 @@ window.saveSimple = async function(){
   const required = kind==="hotspot" ? v.keyword : v.commentContent;
   if(!required){ toast(spec.fields[0][1].replace(" *","")+"不能为空"); return; }
   if(!unlocked()){ openUnlock(()=>{ openSimpleEditor(kind, id, v); toast("已解锁，确认内容后点保存"); }); return; }
+  const now = new Date().toISOString();
   const ok = await saveData(draft=>{
-    if(id==null) draft[spec.key].unshift(Object.assign({id:newId(spec.prefix)}, v));
+    if(id==null) draft[spec.key].unshift(Object.assign({id:newId(spec.prefix), createdAt:now}, v, {updatedAt:now}));
     else{
       const item = draft[spec.key].find(x=>sameId(x.id,id));
       if(!item) throw new Error("这条"+spec.title+"在服务器上不存在了（可能已被删除）");
-      Object.assign(item, v);
+      Object.assign(item, v, {updatedAt:now});
     }
   }, spec.title+"已保存");
   if(ok) closeDrawer();
@@ -764,7 +788,7 @@ window.convertHotspot = function(id){
         checklist:"[]", verified:false, sourceTier:"", collectionStructure:"", trafficReason:hs.whyHot||"",
         likes:null, collects:null, comments:null, followersGained:null, reviewNote:"",
         createdAt:now, updatedAt:now});
-      h2.convertedTopicId = nid;
+      h2.convertedTopicId = nid; h2.updatedAt = now;
     }, "已转成 bot 选题");
     if(ok) goTab("topics");
   });
@@ -791,7 +815,7 @@ window.convertInsight = function(id){
         checklist:"[]", verified:false, sourceTier:"", collectionStructure:"", trafficReason:"",
         likes:null, collects:null, comments:null, followersGained:null, reviewNote:"",
         createdAt:now, updatedAt:now});
-      i2.convertedTopicId = nid;
+      i2.convertedTopicId = nid; i2.updatedAt = now;
     }, "已转成选题");
     if(ok) goTab("topics");
   });
