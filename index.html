@@ -63,9 +63,11 @@ select{border:1px solid var(--border);background:var(--bg);color:var(--text);bor
 .batchbar input[type=date]{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:7px 10px;font-size:13px}
 .batchcheck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--gray);background:var(--muted);border-radius:10px;padding:10px 16px;margin:-4px -4px 10px;cursor:pointer}
 .batchcheck input{width:20px;height:20px;accent-color:var(--red)}
-.tcard{display:flex;gap:14px}
+.tcard{display:flex;gap:14px;align-items:flex-start}
 .cover{width:72px;height:96px;border-radius:8px;object-fit:cover;flex:none;background:var(--muted)}
 .coverph{width:72px;height:96px;border-radius:8px;flex:none;background:var(--muted);color:var(--gray);display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center;padding:6px;line-height:1.5}
+.coversm{width:44px;height:59px}
+.coverphsm{width:44px;height:59px;border-radius:8px;flex:none;background:var(--muted);color:var(--gray);display:flex;align-items:center;justify-content:center;font-size:10px;text-align:center;padding:2px;line-height:1.4}
 .tmain{flex:1;min-width:0}
 .badges{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
 .badge{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--muted);color:var(--gray)}
@@ -105,7 +107,9 @@ select{border:1px solid var(--border);background:var(--bg);color:var(--text);bor
 .drawer.open,.mask.open{display:block}
 .dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .dhead b{font-size:16px}.x{border:0;background:var(--muted);width:30px;height:30px;border-radius:50%;cursor:pointer;color:var(--text);font-size:15px}
-.bigcover{width:100%;max-height:320px;object-fit:cover;border-radius:16px;margin-bottom:12px}
+.bigcover,.bigcoverph{width:min(320px,80%);aspect-ratio:3/4;border-radius:16px;margin:0 auto 12px;background:var(--muted)}
+.bigcover{object-fit:cover;display:block}
+.bigcoverph{display:flex;align-items:center;justify-content:center;color:var(--gray);font-size:13px}
 .sumbox{background:var(--muted);border-radius:16px;padding:15px;margin:14px 0}
 .sumbox .lab{color:var(--red);font-size:12px;font-weight:700;margin:11px 0 3px}
 .sumbox .lab:first-child{margin-top:0}
@@ -410,13 +414,18 @@ function flowRow(t){
 function checklistArr(t){
   try{ const v = typeof t.checklist==="string"?JSON.parse(t.checklist||"[]"):t.checklist; return Array.isArray(v)?v:[]; }catch(e){ return []; }
 }
+/* 笔记首页封面预览（与 Space 同款）：固定 3:4 裁切填充，没封面/加载失败同尺寸占位。 */
+function coverThumb(src,url,small){
+  const imgCls=small?"cover coversm":"cover", phCls=small?"coverphsm":"coverph";
+  const inner = src ? '<img class="'+imgCls+'" src="'+esc(src)+'" loading="lazy" referrerpolicy="no-referrer" alt="封面图" onerror="this.outerHTML=\'<div class='+phCls+'>图片失效</div>\'">'
+                    : '<div class="'+phCls+'">暂无封面</div>';
+  return url ? '<a href="'+esc(url)+'" target="_blank" rel="noopener" title="打开原笔记" style="flex:none">'+inner+'</a>' : inner;
+}
 function topicCard(t,page){
   const imgs = (t.imageUrls||[]).filter(Boolean);
   const url = t.referenceUrl||"";
-  const coverInner = imgs.length ? '<img class="cover" src="'+esc(imgs[0])+'" onerror="this.outerHTML=\'<div class=coverph>图片失效</div>\'">'
-                             : '<div class="coverph">图片未抓到</div>';
-  const cover = url ? '<a href="'+esc(url)+'" target="_blank" rel="noopener" title="打开原笔记">'+coverInner+'</a>'
-                    : '<span onclick="openDetail('+idArg(t.id)+')" style="cursor:pointer">'+coverInner+'</span>';
+  const cover = url ? coverThumb(imgs[0],url)
+                    : '<span onclick="openDetail('+idArg(t.id)+')" style="cursor:pointer;flex:none">'+coverThumb(imgs[0],"")+'</span>';
   const chk = checklistArr(t), chkDone = chk.filter(i=>i&&i.done).length;
   const entries = String(t.entries||"").split(/[、\n]/).filter(Boolean);
   const next = STATUS[STATUS.findIndex(s=>s[0]===t.status)+1];
@@ -454,7 +463,9 @@ window.openDetail = function(id){
   const imgs=(t.imageUrls||[]).filter(Boolean), url=t.referenceUrl||"";
   const entries = String(t.entries||"").split(/[、\n]/).filter(Boolean);
   let h = '<div class="dhead"><b>完整详情</b><button class="x" onclick="closeDrawer()">✕</button></div>';
-  if(imgs.length) h += (url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">':"")+'<img class="bigcover" src="'+esc(imgs[0])+'" onerror="this.style.display=\'none\'">'+(url?"</a>":"");
+  const bigInner = imgs.length ? '<img class="bigcover" src="'+esc(imgs[0])+'" referrerpolicy="no-referrer" alt="封面图" onerror="this.outerHTML=\'<div class=bigcoverph>图片失效</div>\'">'
+                               : '<div class="bigcoverph">暂无封面</div>';
+  h += url ? '<a href="'+esc(url)+'" target="_blank" rel="noopener" title="打开原笔记">'+bigInner+'</a>' : bigInner;
   h += '<div class="badges">'+badges(t)+"</div>";
   h += '<div class="ttl serif" style="font-size:24px">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(t.title)+"</a> ↗":esc(t.title))+"</div>";
   if(t.originalTitle) h += '<p class="orig">原标题：'+esc(t.originalTitle)+"</p>";
@@ -743,7 +754,7 @@ const SIMPLE_SPECS = {
     ["duration","持续时长","select",[["day","预计当天"],["week","预计约一周"],["season","季节性"]]],
     ["suitable","适合做 bot","select",[["suitable","适合"],["unsuitable","不适合"],["","未判断"]]],
     ["suitableReason","bot 切入理由","textarea"],["noteTitle","代表笔记标题","text"],
-    ["noteUrl","代表笔记链接","text"],["sourceAccount","代表笔记账号","text"],
+    ["noteUrl","代表笔记链接","text"],["coverUrl","代表笔记封面图链接","text"],["sourceAccount","代表笔记账号","text"],
     ["noteLikes","代表笔记点赞","number"],["noteCollects","代表笔记收藏","number"],["noteComments","代表笔记评论","number"],
     ["tags","内容标签","text"]]},
   insight:{title:"评论洞察", key:"insights", prefix:"web-ins-", fields:[
@@ -751,7 +762,7 @@ const SIMPLE_SPECS = {
     ["commentLikes","评论点赞","number"],["date","日期","date"],
     ["category","六类分类","select",INSIGHT_CATS.map(c=>[c[0],c[0]])],
     ["discussionSummary","评论区都在说什么","textarea"],["noteTitle","所在笔记标题","text"],
-    ["noteUrl","所在笔记链接","text"],["noteLikes","笔记点赞","number"],
+    ["noteUrl","所在笔记链接","text"],["coverUrl","所在笔记封面图链接","text"],["noteLikes","笔记点赞","number"],
     ["noteCollects","笔记收藏","number"],["noteComments","笔记评论","number"],
     ["angleTitle","选题切口标题","text"],["angleEntries","条目方向（一行一条）","textarea"],
     ["angleDetail","切口说明","textarea"],["botCategory","建议 bot 分类","text"]]},
@@ -762,7 +773,7 @@ const SIMPLE_SPECS = {
     ["relevanceReason","相关性判断","textarea"],["angle","bot 切入点","textarea"],
     ["summary","总结","textarea"],["botCategory","建议 bot 分类","text"],
     ["commentsSummary","评论区要点","textarea"],["url","原搜索链接","text"],
-    ["noteTitle","代表笔记标题","text"],["noteUrl","代表笔记链接","text"],
+    ["noteTitle","代表笔记标题","text"],["noteUrl","代表笔记链接","text"],["coverUrl","代表笔记封面图链接","text"],
     ["sourceAccount","代表笔记账号","text"],["noteLikes","代表笔记点赞","number"],
     ["noteCollects","代表笔记收藏","number"],["noteComments","代表笔记评论","number"],
     ["tags","内容标签","text"]]}
@@ -825,7 +836,7 @@ window.convertHotspot = function(id){
   openEditor(null,{title:"Share一些"+(hs.keyword||"热点")+"合集", originalTitle:hs.noteTitle||"",
     category:hs.botCategory||"生活tips bot", sourceType:"hotspot", linkedHotspot:hs.keyword||"",
     whyNow:hs.suitableReason||"", angle:hs.suitableReason||"", themeSummary:hs.whyHot||"",
-    tags:hs.tags||"", referenceUrl:hs.noteUrl||hs.referenceUrl||"", sourceAccount:hs.sourceAccount||"",
+    tags:hs.tags||"", referenceUrl:hs.noteUrl||hs.referenceUrl||"", sourceAccount:hs.sourceAccount||"", imageUrls:hs.coverUrl?[hs.coverUrl]:[],
     refLikes:hs.noteLikes??hs.refLikes??null, refCollects:hs.noteCollects??hs.refCollects??null,
     refComments:hs.noteComments??hs.refComments??null, windowTag:"day", priority:"high",
     notes:"由热点「"+(hs.keyword||"")+"」转成，标题和条目记得改成自己的。"});
@@ -835,7 +846,7 @@ window.convertHotSearch = function(id){
   openEditor(null,{title:"Share一些"+(it.term||"热搜")+"合集", originalTitle:it.noteTitle||"",
     category:it.botCategory||"生活tips bot", sourceType:"hotspot", linkedHotspot:it.term||"",
     whyNow:it.angle||"", angle:it.angle||"", themeSummary:it.summary||it.relevanceReason||"",
-    tags:it.tags||"", referenceUrl:it.noteUrl||"", sourceAccount:it.sourceAccount||"",
+    tags:it.tags||"", referenceUrl:it.noteUrl||"", sourceAccount:it.sourceAccount||"", imageUrls:it.coverUrl?[it.coverUrl]:[],
     refLikes:it.noteLikes??null, refCollects:it.noteCollects??null, refComments:it.noteComments??null,
     windowTag:"day", priority:"high",
     notes:"由官方热搜「"+(it.term||"")+"」转成，标题和条目记得改成自己的。"});
@@ -854,7 +865,7 @@ window.convertInsight = function(id){
         category:ins.botCategory||"文案语录bot", status:"idea", sourceType:"comment",
         commentCategory:ins.category||"", linkedHotspot:"", whyNow:"", angle:ins.angleDetail||"",
         themeSummary:ins.discussionSummary||"", bodyCopy:"", entries:ins.angleEntries||"",
-        tags:"", imageUrls:[], referenceUrl:ins.noteUrl||ins.referenceUrl||"", sourceAccount:"",
+        tags:"", imageUrls:ins.coverUrl?[ins.coverUrl]:[], referenceUrl:ins.noteUrl||ins.referenceUrl||"", sourceAccount:"",
         refLikes:ins.noteLikes??ins.refLikes??null, refCollects:ins.noteCollects??ins.refCollects??null,
         refComments:ins.noteComments??ins.refComments??null, windowTag:"day", priority:"normal",
         seasonTag:"", plannedDate:null, coverType:"", imageCount:null, titleTemplate:"",
@@ -980,7 +991,7 @@ function renderHotspots(){
   h+=list.map(hs=>{
     const url=hs.noteUrl||hs.referenceUrl||hs.url||"";
     const dur={day:"预计当天热度",week:"预计约一周",season:"季节性"}[hs.duration]||hs.duration||"";
-    let c='<article class="card">'+batchCheck("hotspots","hotspots",hs)+'<div class="tcard"><div class="rank'+(+hs.rank<=3?" top":"")+'">'+esc(hs.rank||"·")+'</div><div class="tmain">';
+    let c='<article class="card">'+batchCheck("hotspots","hotspots",hs)+'<div class="tcard"><div class="rank'+(+hs.rank<=3?" top":"")+'">'+esc(hs.rank||"·")+'</div>'+coverThumb(hs.coverUrl,url)+'<div class="tmain">';
     c+='<p class="src">热榜第 '+esc(hs.rank||"—")+' 名'+(hs.heatLabel?' · <span class="red semi">'+esc(hs.heatLabel)+"</span>":"")+(dur?" · "+esc(dur):"")+(hs.suitable==="suitable"?' · <span class="verified semi">适合做 bot 合集</span>':hs.suitable==="unsuitable"?" · 不适合做 bot":"")+"</p>";
     c+='<div class="ttl serif">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(hs.keyword||hs.title||"热点")+"</a> ↗":esc(hs.keyword||hs.title||"热点"))+"</div>";
     if(hs.whyHot) c+='<p class="theme">为什么火：'+esc(hs.whyHot)+"</p>";
@@ -1041,8 +1052,9 @@ function renderInsights(){
       const url=i.noteUrl||i.referenceUrl||i.url||"";
       const entries=String(i.angleEntries||"").split(/[、\n]/).filter(Boolean);
       let c='<article class="card">'+batchCheck("insights","insights",i)+'<div class="quote">“'+esc(i.commentContent||"")+'”<p class="src" style="margin-top:8px">'+esc(i.commentAuthor||i.author||"")+(i.commentLikes?' · <span class="red semi">♥ '+num(i.commentLikes)+"</span>":"")+"</p></div>";
-      if(i.noteTitle) c+='<p class="orig" style="margin-top:10px">所在笔记：'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="color:var(--text)">'+esc(i.noteTitle)+"</a> ↗":esc(i.noteTitle))+"</p>";
-      c+='<div class="flow"><span class="lk">♥ '+num(i.noteLikes??i.refLikes)+'</span><span class="cl">★ '+num(i.noteCollects??i.refCollects)+'</span><span class="cm">💬 '+num(i.noteComments??i.refComments)+"</span></div>";
+      c+='<div style="display:flex;gap:12px;margin-top:10px;align-items:flex-start">'+coverThumb(i.coverUrl,url)+'<div style="flex:1;min-width:0">'
+        +'<p class="orig" style="margin-top:0">所在笔记：'+(i.noteTitle?(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" style="color:var(--text)">'+esc(i.noteTitle)+"</a> ↗":esc(i.noteTitle)):"未记录标题")+"</p>"
+        +'<div class="flow"><span class="lk">♥ '+num(i.noteLikes??i.refLikes)+'</span><span class="cl">★ '+num(i.noteCollects??i.refCollects)+'</span><span class="cm">💬 '+num(i.noteComments??i.refComments)+"</span></div></div></div>";
       c+='<div class="anglebox"><p class="small semi" style="color:#2F7CF6">选题切口'+(i.botCategory?" · "+esc(i.botCategory):"")+'</p><div class="ttl serif" style="margin:6px 0">'+esc(i.angleTitle||"")+"</div>";
       if(i.angleDetail) c+='<p class="theme">'+esc(i.angleDetail)+"</p>";
       if(entries.length) c+='<ol class="entries">'+entries.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ol>";
@@ -1066,18 +1078,18 @@ function dailyPreview(kind){
   const topics=exp?it.topics:it.topics.slice(0,3);
   let h="";
   h+=topics.map(t=>{ const url=t.referenceUrl||"";
-    return '<div class="prevrow"><div class="pt" style="cursor:pointer" onclick="openDetail('+idArg(t.id)+')"><b>'+esc(t.title)+'</b><span>'+esc(t.category||"")+" · "+num(t.refLikes)+" 赞 · "+esc(t.sourceAccount||"")+"</span></div>"
+    return '<div class="prevrow">'+coverThumb((t.imageUrls||[]).filter(Boolean)[0],url,true)+'<div class="pt" style="cursor:pointer" onclick="openDetail('+idArg(t.id)+')"><b>'+esc(t.title)+'</b><span>'+esc(t.category||"")+" · "+num(t.refLikes)+" 赞 · "+esc(t.sourceAccount||"")+"</span></div>"
       +(url?'<a class="notecap" href="'+esc(url)+'" target="_blank" rel="noopener">原笔记 ↗</a>':"")+"</div>"; }).join("");
   if(exp && it.hotspots.length){
     h+='<p style="font-size:14px;font-weight:600;margin:14px 0 4px"><span class="red">🔥</span> 全平台热点 '+it.hotspots.length+' 条</p>';
     h+=[...it.hotspots].sort((a,b)=>(+a.rank||99)-(+b.rank||99)).map(hs=>{ const url=hs.noteUrl||hs.referenceUrl||"";
-      return '<div class="prevrow"><div class="pt"><b>第'+esc(hs.rank||"—")+" 名 · "+esc(hs.keyword||"")+'</b><span>'+(hs.suitable==="suitable"?"适合做 bot · ":"")+(hs.whyHot?esc(hs.whyHot):"")+"</span></div>"
+      return '<div class="prevrow">'+coverThumb(hs.coverUrl,url,true)+'<div class="pt"><b>第'+esc(hs.rank||"—")+" 名 · "+esc(hs.keyword||"")+'</b><span>'+(hs.suitable==="suitable"?"适合做 bot · ":"")+(hs.whyHot?esc(hs.whyHot):"")+"</span></div>"
         +(url?'<a class="notecap" href="'+esc(url)+'" target="_blank" rel="noopener">代表笔记 ↗</a>':"")+"</div>"; }).join("");
   }
   if(exp && it.insights.length){
     h+='<p style="font-size:14px;font-weight:600;margin:14px 0 4px"><span style="color:#2F7CF6">💬</span> 评论区洞察 '+it.insights.length+' 条</p>';
     h+=it.insights.map(i=>{ const url=i.noteUrl||i.referenceUrl||"";
-      return '<div class="prevrow"><div class="pt"><span>'+esc(i.category||"")+" · ♥ "+num(i.commentLikes)+" · "+esc(i.noteTitle||"")+'</span><b style="white-space:normal">'+esc(i.commentContent||"")+'</b><span style="color:#2F7CF6">切口：'+esc(i.angleTitle||"")+"</span></div>"
+      return '<div class="prevrow">'+coverThumb(i.coverUrl,url,true)+'<div class="pt"><span>'+esc(i.category||"")+" · ♥ "+num(i.commentLikes)+" · "+esc(i.noteTitle||"")+'</span><b style="white-space:normal">'+esc(i.commentContent||"")+'</b><span style="color:#2F7CF6">切口：'+esc(i.angleTitle||"")+"</span></div>"
         +(url?'<a class="notecap" href="'+esc(url)+'" target="_blank" rel="noopener">原笔记 ↗</a>':"")+"</div>"; }).join("");
   }
   return h;
@@ -1155,7 +1167,7 @@ function renderHotSearch(){
     const searchLink=it.url||("https://www.xiaohongshu.com/search_result?keyword="+encodeURIComponent(it.term||"")+"&source=web_search_result_notes&type=51");
     const noteLink=it.noteUrl||"";
     h+='<article class="card"'+(rel==="unrelated"?' style="opacity:.55"':"")+'>'+batchCheck("hotsearch","hotSearch",it)
-      +'<div class="tcard"><div class="rank'+(+it.rank<=3?" top":"")+'">'+esc(it.rank||"·")+'</div><div class="tmain">';
+      +'<div class="tcard"><div class="rank'+(+it.rank<=3?" top":"")+'">'+esc(it.rank||"·")+'</div>'+coverThumb(it.coverUrl,noteLink)+'<div class="tmain">';
     h+='<p class="src">'+esc(it.date||"")+' · 热搜第 '+esc(it.rank||"—")+' 名'+(it.heat?' · <span class="red semi">热度 '+esc(it.heat)+"</span>":"")+"</p>";
     h+='<div class="badges">'
       +(relInfo?'<span class="badge" style="background:'+relInfo[1]+'1f;color:'+relInfo[1]+'">'+relInfo[0]+"</span>":'<span class="badge">相关性未标注</span>')
