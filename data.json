@@ -2073,7 +2073,18 @@
    "updatedAt": "2026-12-26T07:53:52.820Z"
   }
  ],
- "reports": [],
+ "reports": [
+  {
+   "id": "2026-12-27-bot9",
+   "date": "2026-12-27",
+   "kind": "bot9",
+   "time": "09:00",
+   "title": "2026-12-27 bot 热点抓取",
+   "file": "reports/2026-12-27-bot9.html",
+   "count": 5,
+   "createdAt": "2026-12-27T08:45:08+08:00"
+  }
+ ],
  "searchRequests": [],
  "searchDocs": [],
  "hotSearch": [
@@ -2333,5 +2344,5 @@
   "oh-9",
   "oh-10"
  ],
- "updatedAt": "2026-12-27T08:44:57+08:00"
+ "updatedAt": "2026-12-27T08:45:08+08:00"
 }
